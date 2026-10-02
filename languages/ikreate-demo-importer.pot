@@ -1,341 +1,841 @@
-#, fuzzy
+# Ikreate Demo Importer translation template.
+# Copyright (C) 2026 ikreatethemes
+# This file is distributed under the same license as the Ikreate Demo Importer package.
+# ikreatethemes, 2026.
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: Ikreate Demo Importer\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-11-15 08:26+0000\n"
+"Project-Id-Version: Ikreate Demo Importer 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ikreate-demo-"
+"importer\n"
+"POT-Creation-Date: 2026-10-02 01:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: \n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Loco https://localise.biz/\n"
-"X-Loco-Version: 2.8.0; wp-6.8.3; php-8.2.27\n"
-"X-Domain: ikreate-demo-importer"
 
-#. 1: post type singular name, 2: post title
-#: wordpress-importer/class-wp-import.php:797
+#: classes/class-admin-view.php:113
+msgid "Demo Importer"
+msgstr ""
+
+#. translators: %s: Active theme name.
+#: classes/class-admin-view.php:118
 #, php-format
-msgid "%1$s &#8220;%2$s&#8221; already exists."
+msgid "Active theme: %s"
 msgstr ""
 
-#. %d: Number of plugins installed
-#: ikreate-demo-importer.php:592
-msgid "%d plugin(s) installed and activated successfully"
+#: classes/class-admin-view.php:130
+msgid "Switch to Manual Import"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:413
-msgid "- Select -"
+#: classes/class-admin-view.php:134
+msgid "Back to Demo Library"
 msgstr ""
 
-#. %s: new version number
-#: wordpress-importer/class-wp-import.php:1546
-#, php-format
-msgid ""
-"A new version of this importer is available. Please update to version %s to "
-"ensure compatibility with newer export files."
+#: classes/class-admin-view.php:158
+msgid "Category"
 msgstr ""
 
-#: classes/class-demo-importer.php:144
-msgid "Activate"
+#: classes/class-admin-view.php:159
+msgid "Builder"
 msgstr ""
 
-#: ikreate-demo-importer.php:282 ikreate-demo-importer.php:295
+#: classes/class-admin-view.php:163
+msgid "Search demos"
+msgstr ""
+
+#: classes/class-admin-view.php:164
+msgid "Search demos..."
+msgstr ""
+
+#: classes/class-admin-view.php:179
+msgid "No demos match your search."
+msgstr ""
+
+#: classes/class-admin-view.php:214
 msgid "All"
 msgstr ""
 
-#: ikreate-demo-importer.php:699
-msgid "All content imported successfully"
+#: classes/class-admin-view.php:246
+msgid "Pro"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:224
-msgid "All done."
+#: classes/class-admin-view.php:246
+msgid "Free"
 msgstr ""
 
-#: ikreate-demo-importer.php:411
-msgid "All in One WP Migration"
+#: classes/class-admin-view.php:258
+msgid "Preview"
 msgstr ""
 
-#: ikreate-demo-importer.php:598
-msgid "All required plugins already installed and active"
+#: classes/class-admin-view.php:259
+msgid "(opens in a new tab)"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:392
-msgid "as a new user:"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:328
-msgid "Assign Authors"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:402
-msgid "assign posts to an existing user:"
-msgstr ""
-
-#: ikreate-demo-importer.php:364
+#: classes/class-admin-view.php:264
 msgid "Buy Now"
 msgstr ""
 
-#: ikreate-demo-importer.php:479
-msgid "Cancel"
+#: classes/class-admin-view.php:267
+msgid "Install Demo"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:357
+#: classes/class-admin-view.php:284 classes/class-admin-view.php:319
+msgid "Plugins"
+msgstr ""
+
+#: classes/class-admin-view.php:286 classes/class-admin-view.php:322
+msgid "Options"
+msgstr ""
+
+#: classes/class-admin-view.php:295
+msgid "Choose plugins"
+msgstr ""
+
+#: classes/class-admin-view.php:296
 msgid ""
-"Change all imported URLs that currently link to the previous site so that "
-"they now link to this site"
+"Required plugins are needed for the demo to work correctly. Recommended "
+"plugins are optional."
 msgstr ""
 
-#: ikreate-demo-importer.php:458
+#: classes/class-admin-view.php:302 classes/class-admin-view.php:370
+msgid "Import options"
+msgstr ""
+
+#: classes/class-admin-view.php:317
+msgid "Files"
+msgstr ""
+
+#: classes/class-admin-view.php:321 classes/class-admin-view.php:364
+msgid "Pages & menus"
+msgstr ""
+
+#: classes/class-admin-view.php:329
+msgid "Upload your demo files"
+msgstr ""
+
+#. translators: %s: Maximum upload size, e.g. "64 MB".
+#: classes/class-admin-view.php:334
+#, php-format
 msgid ""
-"Check this option if importing demo fails multiple times. Excluding images "
-"will make the demo import process super quick."
+"Every file is optional, but you need at least one. Files are checked before "
+"anything on your site is changed. Maximum file size: %s."
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:1564
-msgid "Choose a WXR (.xml) file to upload, then click Upload file and import."
+#. translators: %s: Active theme name.
+#: classes/class-admin-view.php:348
+#, php-format
+msgid ""
+"The customizer file only works if it was exported from the active theme (%s)."
 msgstr ""
 
-#: ikreate-demo-importer.php:764
-msgid "Configuring navigation menus..."
+#: classes/class-admin-view.php:357
+msgid "Suggested plugins"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:354
-msgid "Content Options"
+#: classes/class-admin-view.php:358
+msgid ""
+"Tick the plugins your demo needs. They are installed and activated from "
+"WordPress.org before the import."
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:1227
-msgid "Could not create temporary file."
+#: classes/class-admin-view.php:365
+msgid "Optional. Tell the importer which imported pages and menus to use."
 msgstr ""
 
-#: classes/class-demo-importer.php:495
-msgid "Could not get filesystem credentials."
+#: classes/class-admin-view.php:391
+msgid "Posts, pages, media, menus and terms (Tools > Export)."
 msgstr ""
 
-#: classes/class-customizer-importer.php:45
+#: classes/class-admin-view.php:392
+msgid "Widgets and sidebars (Widget Importer & Exporter plugin)."
+msgstr ""
+
+#: classes/class-admin-view.php:393
+msgid "Customizer settings (Customizer Export/Import plugin)."
+msgstr ""
+
+#: classes/class-admin-view.php:409
+msgid "Click to choose a file, or drop it here"
+msgstr ""
+
+#: classes/class-admin-view.php:412 ikreate-demo-importer.php:1601
+msgid "Remove file"
+msgstr ""
+
+#: classes/class-admin-view.php:428
+msgid "Pages"
+msgstr ""
+
+#: classes/class-admin-view.php:431
+msgid "Front page slug"
+msgstr ""
+
+#: classes/class-admin-view.php:433
+msgid "Slug of an imported page to use as the static front page."
+msgstr ""
+
+#: classes/class-admin-view.php:436
+msgid "Posts page slug"
+msgstr ""
+
+#: classes/class-admin-view.php:438
+msgid "Slug of an imported page to use as the posts page."
+msgstr ""
+
+#: classes/class-admin-view.php:444
+msgid "Menus"
+msgstr ""
+
+#: classes/class-admin-view.php:448
+msgid "Your active theme does not register any menu locations."
+msgstr ""
+
+#: classes/class-admin-view.php:451
+msgid ""
+"Choose which imported menu is shown in each menu location of your theme. "
+"Menus found in your content file are suggested while you type."
+msgstr ""
+
+#: classes/class-admin-view.php:462
+msgid "Menu name (optional)"
+msgstr ""
+
+#: classes/class-admin-view.php:485
+msgid "Demo"
+msgstr ""
+
+#: classes/class-admin-view.php:501
+msgid "Import"
+msgstr ""
+
+#. translators: %s: Total number of plugins.
+#: classes/class-admin-view.php:528
+#, php-format
+msgid "of %s plugins selected"
+msgstr ""
+
+#: classes/class-admin-view.php:560
+msgid "Active"
+msgstr ""
+
+#: classes/class-admin-view.php:562
+msgid "Installed - will be activated"
+msgstr ""
+
+#: classes/class-admin-view.php:564
+msgid "Install manually"
+msgstr ""
+
+#: classes/class-admin-view.php:566
+msgid "Will be installed"
+msgstr ""
+
+#: classes/class-admin-view.php:588
+msgid "Required"
+msgstr ""
+
+#: classes/class-admin-view.php:588
+msgid "Recommended"
+msgstr ""
+
+#. translators: %s: Link to the All-in-One WP Migration plugin.
+#: classes/class-admin-view.php:616
+#, php-format
+msgid ""
+"We recommend backing up your website content before importing the demo, so "
+"you can easily restore your site if anything goes wrong. You can use the %s "
+"plugin for this."
+msgstr ""
+
+#: classes/class-admin-view.php:617
+msgid "All in One WP Migration"
+msgstr ""
+
+#: classes/class-admin-view.php:637
+msgid "Exclude images"
+msgstr ""
+
+#: classes/class-admin-view.php:638
+msgid "Faster import. Tick this if importing fails multiple times."
+msgstr ""
+
+#: classes/class-admin-view.php:648
+msgid "Reset website first"
+msgstr ""
+
+#: classes/class-admin-view.php:649
+msgid ""
+"Deletes all posts, pages, media, taxonomies, widgets and theme settings "
+"before importing. This cannot be undone."
+msgstr ""
+
+#: classes/class-admin-view.php:664 ikreate-demo-importer.php:1589
+msgid "Back to demos"
+msgstr ""
+
+#: classes/class-admin-view.php:664 ikreate-demo-importer.php:1588
+msgid "Back"
+msgstr ""
+
+#: classes/class-admin-view.php:667 ikreate-demo-importer.php:1587
+msgid "Next"
+msgstr ""
+
+#: classes/class-admin-view.php:668
+msgid "Import Demo"
+msgstr ""
+
+#: classes/class-admin-view.php:715 ikreate-demo-importer.php:1580
+msgid "Importing your demo"
+msgstr ""
+
+#: classes/class-admin-view.php:716
+msgid "Please keep this page open. This can take several minutes."
+msgstr ""
+
+#: classes/class-customizer-importer.php:83
 msgid "Customizer file does not exist."
 msgstr ""
 
-#: ikreate-demo-importer.php:753
-msgid "Customizer settings imported successfully"
-msgstr ""
-
-#: ikreate-demo-importer.php:542
-msgid "Database reset completed successfully"
-msgstr ""
-
-#: ikreate-demo-importer.php:1652
-msgid "Database was not reset"
-msgstr ""
-
-#: classes/class-demo-importer.php:147
-msgid "Deactivate"
-msgstr ""
-
-#: ikreate-demo-importer.php:640
-msgid "Demo download URL is missing"
-msgstr ""
-
-#: ikreate-demo-importer.php:649
-msgid "Demo files downloaded successfully"
-msgstr ""
-
-#: ikreate-demo-importer.php:658
-msgid "Demo import process failed. Demo files cannot be downloaded"
-msgstr ""
-
-#: ikreate-demo-importer.php:708
-msgid "Demo import process failed. No content file found"
-msgstr ""
-
-#: ikreate-demo-importer.php:487
-msgid "Demo Import Progress"
-msgstr ""
-
-#: ikreate-demo-importer.php:199 ikreate-demo-importer.php:205
-msgid "Demo Preview"
-msgstr ""
-
-#: wordpress-importer/class-wxr-parser.php:79
-msgid ""
-"Details are shown above. The importer will now try again with a different "
-"parser..."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:350
-msgid "Download and import file attachments"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1298
-msgid "Downloaded file has incorrect size"
-msgstr ""
-
-#: ikreate-demo-importer.php:605
-msgid "Downloading demo content files..."
-msgstr ""
-
-#. Description of the plugin
-msgid ""
-"Easily imports your content, customizer, widgets and theme settings with one "
-"click."
-msgstr ""
-
-#. %d: Elementor Kit ID number
-#: ikreate-demo-importer.php:892
-msgid ""
-"Elementor Kit activated successfully (ID: %d) and all styles regenerated"
-msgstr ""
-
-#: ikreate-demo-importer.php:871
-msgid "Elementor not installed - skipping Elementor finalization"
-msgstr ""
-
-#: ikreate-demo-importer.php:897
-msgid "Elementor styles regenerated successfully"
-msgstr ""
-
-#: classes/class-demo-importer.php:179 classes/class-demo-importer.php:270
-#: classes/class-demo-importer.php:394 classes/class-demo-importer.php:455
-msgid "Error - unable to verify nonce, please try again."
-msgstr ""
-
-#: classes/class-customizer-importer.php:58
-#: classes/class-customizer-importer.php:64
+#: classes/class-customizer-importer.php:108
 msgid ""
 "Error importing settings! Please check that you uploaded a customizer export "
 "file."
 msgstr ""
 
-#: classes/class-customizer-importer.php:70
+#: classes/class-customizer-importer.php:113
 msgid ""
 "Error importing settings! The settings you uploaded are not for the current "
 "theme."
 msgstr ""
 
-#: ikreate-demo-importer.php:457
-msgid "Exclude Images"
+#. translators: %s: Error message describing why the image import failed.
+#: classes/class-customizer-importer.php:237
+#, php-format
+msgid "Failed to import image: %s"
 msgstr ""
 
-#. %s: author display name
-#: wordpress-importer/class-wp-import.php:476
+#: classes/class-customizer-importer.php:293
+#: classes/class-customizer-importer.php:300
+msgid "Invalid image URL."
+msgstr ""
+
+#: classes/class-demo-config.php:275
+msgid "Page builder used by many demos."
+msgstr ""
+
+#: classes/class-demo-config.php:280
+msgid "Needed when your demo contains a shop."
+msgstr ""
+
+#: classes/class-demo-config.php:285
+msgid "Contact forms."
+msgstr ""
+
+#: classes/class-demo-config.php:290
+msgid "Theme options framework used by some themes."
+msgstr ""
+
+#: classes/class-demo-config.php:295
+msgid "Form builder."
+msgstr ""
+
+#: classes/class-manual-importer.php:37
+msgid "Content file (content.xml)"
+msgstr ""
+
+#: classes/class-manual-importer.php:42
+msgid "Widgets file (widget.wie)"
+msgstr ""
+
+#: classes/class-manual-importer.php:47
+msgid "Customizer file (customizer.dat)"
+msgstr ""
+
+#. translators: 1: Field label, 2: Allowed file extensions.
+#: classes/class-manual-importer.php:99
+#, php-format
+msgid "%1$s must be a file with one of these extensions: %2$s."
+msgstr ""
+
+#. translators: %s: Field label.
+#. translators: %s: File label.
+#: classes/class-manual-importer.php:132 ikreate-demo-importer.php:587
+#, php-format
+msgid "%s could not be saved on the server."
+msgstr ""
+
+#: classes/class-manual-importer.php:149 ikreate-demo-importer.php:1598
+msgid "Please choose at least one file to import."
+msgstr ""
+
+#: classes/class-manual-importer.php:179
+msgid "Unknown file."
+msgstr ""
+
+#. translators: %s: Field label.
+#: classes/class-manual-importer.php:234
 #, php-format
 msgid ""
-"Failed to create new user for %s. Their posts will be attributed to the "
-"current user."
+"%s does not look like a WordPress export (WXR) file. Create it with Tools > "
+"Export."
 msgstr ""
 
-#: classes/class-demo-importer.php:516
-msgid "Failed to download the file."
-msgstr ""
-
-#: classes/class-demo-importer.php:329
-msgid "Failed to extract plugin files."
-msgstr ""
-
-#. 1: taxonomy name, 2: term name
-#: wordpress-importer/class-wp-import.php:659
-#: wordpress-importer/class-wp-import.php:937
+#. translators: %s: Field label.
+#: classes/class-manual-importer.php:261
 #, php-format
-msgid "Failed to import %1$s %2$s"
+msgid ""
+"%s is not a valid widget export. Create it with the Widget Importer & "
+"Exporter plugin."
 msgstr ""
 
-#. 1: post type singular name, 2: post title
-#: wordpress-importer/class-wp-import.php:896
+#. translators: %s: Field label.
+#: classes/class-manual-importer.php:300
 #, php-format
-msgid "Failed to import %1$s &#8220;%2$s&#8221;"
+msgid ""
+"%s is not a valid customizer export. Create it with the Customizer Export/"
+"Import plugin."
 msgstr ""
 
-#. 1: post title, 2: post type
-#: wordpress-importer/class-wp-import.php:754
+#. translators: 1: Field label, 2: Theme the file was exported from, 3: Active theme.
+#: classes/class-manual-importer.php:311
 #, php-format
-msgid "Failed to import &#8220;%1$s&#8221;: Invalid post type %2$s"
+msgid ""
+"%1$s was exported from the theme \"%2$s\", but the active theme is \"%3$s\". "
+"Activate the matching theme or remove this file."
 msgstr ""
 
-#. %s: author name
-#: wordpress-importer/class-wp-import.php:298
+#. translators: %s: Field label.
+#: classes/class-manual-importer.php:330
+#, php-format
+msgid "%s is empty or invalid."
+msgstr ""
+
+#. translators: 1: Field label, 2: Maximum upload size, e.g. "64 MB".
+#: classes/class-manual-importer.php:344
+#, php-format
+msgid "%1$s is larger than the maximum upload size of this server (%2$s)."
+msgstr ""
+
+#. translators: %s: Field label.
+#: classes/class-manual-importer.php:352
+#, php-format
+msgid "%s could not be uploaded. Please try again."
+msgstr ""
+
+#: classes/class-widget-importer.php:41
+msgid "Widget file does not exist."
+msgstr ""
+
+#: classes/class-widget-importer.php:52
+msgid "Widget data is not available or invalid JSON format."
+msgstr ""
+
+#: classes/class-widget-importer.php:93
+msgid "Sidebar does not exist in theme (moving widget to Inactive)"
+msgstr ""
+
+#: classes/class-widget-importer.php:116
+msgid "Site does not support widget"
+msgstr ""
+
+#: classes/class-widget-importer.php:137
+msgid "Widget already exists"
+msgstr ""
+
+#: classes/class-widget-importer.php:177
+msgid "Failed to update widget option"
+msgstr ""
+
+#: classes/class-widget-importer.php:208
+msgid "Imported"
+msgstr ""
+
+#: classes/class-widget-importer.php:211
+msgid "Imported to Inactive"
+msgstr ""
+
+#: classes/class-widget-importer.php:218
+msgid "No Title"
+msgstr ""
+
+#: classes/class-widget-importer.php:292
+msgid "Widget file not found."
+msgstr ""
+
+#: classes/class-widget-importer.php:300
+msgid "Invalid JSON format in widget file."
+msgstr ""
+
+#: classes/class-widget-importer.php:304
+msgid "Widget data is empty or invalid."
+msgstr ""
+
+#: ikreate-demo-importer.php:214
+msgid "Ikreate One Click Demo Install"
+msgstr ""
+
+#: ikreate-demo-importer.php:215
+msgid "Ikreate Demo Importer"
+msgstr ""
+
+#: ikreate-demo-importer.php:250
+msgid "You do not have permission to perform this action"
+msgstr ""
+
+#: ikreate-demo-importer.php:278
+msgid "Invalid demo selected"
+msgstr ""
+
+#: ikreate-demo-importer.php:321
+msgid ""
+"The upload folder could not be created. Please check the permissions of your "
+"uploads directory."
+msgstr ""
+
+#: ikreate-demo-importer.php:342
+msgid "Files uploaded and checked successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:348 ikreate-demo-importer.php:1590
+msgid "Preparing to import..."
+msgstr ""
+
+#: ikreate-demo-importer.php:364
+msgid "Database reset completed successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:368
+msgid "Preparing to import demo (Database not reset)"
+msgstr ""
+
+#: ikreate-demo-importer.php:378 ikreate-demo-importer.php:433
+#: ikreate-demo-importer.php:479
+msgid ""
+"Importing posts, pages and media files (This may take several minutes)..."
+msgstr ""
+
+#: ikreate-demo-importer.php:383
+msgid "Installing and activating required plugins..."
+msgstr ""
+
+#. translators: %d: Number of plugins installed
+#: ikreate-demo-importer.php:406
+#, php-format
+msgid "%d plugin(s) installed and activated successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:412
+msgid "All selected plugins are already installed and active"
+msgstr ""
+
+#. translators: %s: Comma separated plugin names.
+#: ikreate-demo-importer.php:420
+#, php-format
+msgid ""
+"These plugins could not be installed automatically: %s. The import "
+"continues, but parts of the demo may not display correctly."
+msgstr ""
+
+#: ikreate-demo-importer.php:438
+msgid "Downloading demo content files..."
+msgstr ""
+
+#: ikreate-demo-importer.php:467
+msgid "Demo download URL is missing"
+msgstr ""
+
+#: ikreate-demo-importer.php:475
+msgid "Demo files downloaded successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:482
+msgid "Demo import process failed. Demo files cannot be downloaded"
+msgstr ""
+
+#: ikreate-demo-importer.php:506
+msgid "The upload folder could not be created."
+msgstr ""
+
+#: ikreate-demo-importer.php:511
+msgid "Content file"
+msgstr ""
+
+#: ikreate-demo-importer.php:512
+msgid "Widgets file"
+msgstr ""
+
+#: ikreate-demo-importer.php:513
+msgid "Customizer file"
+msgstr ""
+
+#: ikreate-demo-importer.php:516
+msgid "Redux file"
+msgstr ""
+
+#. translators: %s: File label.
+#: ikreate-demo-importer.php:556
+#, php-format
+msgid "%s must use a valid HTTPS address."
+msgstr ""
+
+#. translators: %s: File label.
+#: ikreate-demo-importer.php:568
+#, php-format
+msgid "%s could not be downloaded."
+msgstr ""
+
+#: ikreate-demo-importer.php:614
+msgid "All content imported successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:618 ikreate-demo-importer.php:627
+msgid "Importing customizer settings..."
+msgstr ""
+
+#: ikreate-demo-importer.php:623
+msgid "No content file uploaded - skipping content import"
+msgstr ""
+
+#: ikreate-demo-importer.php:632
+msgid "Demo import process failed. No content file found"
+msgstr ""
+
+#: ikreate-demo-importer.php:658
+msgid "Customizer settings imported successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:662
+msgid "No customizer settings found to import"
+msgstr ""
+
+#: ikreate-demo-importer.php:669
+msgid "Configuring navigation menus..."
+msgstr ""
+
+#: ikreate-demo-importer.php:696
+msgid "Navigation menus configured successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:698
+msgid "No menu configuration found"
+msgstr ""
+
+#. translators: %s: Comma separated menu names.
+#: ikreate-demo-importer.php:705
+#, php-format
+msgid ""
+"These menus were not found in your content file and were not assigned: %s"
+msgstr ""
+
+#: ikreate-demo-importer.php:713
+msgid "Importing widgets and sidebars..."
+msgstr ""
+
+#: ikreate-demo-importer.php:730
+msgid "Widgets imported successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:732
+msgid "No widgets found to import"
+msgstr ""
+
+#: ikreate-demo-importer.php:739
+msgid "Importing theme options..."
+msgstr ""
+
+#: ikreate-demo-importer.php:742 ikreate-demo-importer.php:785
+msgid "Finalizing Elementor Kit and regenerating styles..."
+msgstr ""
+
+#: ikreate-demo-importer.php:778
+msgid "Theme options imported successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:780
+msgid "No theme options found to import"
+msgstr ""
+
+#: ikreate-demo-importer.php:797
+msgid "Elementor not installed - skipping Elementor finalization"
+msgstr ""
+
+#. translators: %d: Elementor Kit ID number
+#: ikreate-demo-importer.php:812
+#, php-format
+msgid ""
+"Elementor Kit activated successfully (ID: %d) and all styles regenerated"
+msgstr ""
+
+#: ikreate-demo-importer.php:817
+msgid "Elementor styles regenerated successfully"
+msgstr ""
+
+#: ikreate-demo-importer.php:1495
+msgid "Not Installed"
+msgstr ""
+
+#: ikreate-demo-importer.php:1498
+msgid "Installed and Active"
+msgstr ""
+
+#: ikreate-demo-importer.php:1501
+msgid "Installed but Not Active"
+msgstr ""
+
+#: ikreate-demo-importer.php:1504
+msgid "Unknown"
+msgstr ""
+
+#: ikreate-demo-importer.php:1579
+msgid ""
+"Are you sure you want to reset your website? All posts, pages, media and "
+"settings will be deleted. This action cannot be undone."
+msgstr ""
+
+#: ikreate-demo-importer.php:1581
+msgid "Import completed successfully!"
+msgstr ""
+
+#: ikreate-demo-importer.php:1582
+msgid "Your demo has been imported. Your website is ready."
+msgstr ""
+
+#: ikreate-demo-importer.php:1583
+msgid "The import could not be completed"
+msgstr ""
+
+#: ikreate-demo-importer.php:1584
+msgid "View website"
+msgstr ""
+
+#: ikreate-demo-importer.php:1585
+msgid "Import another demo"
+msgstr ""
+
+#: ikreate-demo-importer.php:1586
+msgid "Try again"
+msgstr ""
+
+#: ikreate-demo-importer.php:1591
+msgid "Uploading and checking your files..."
+msgstr ""
+
+#: ikreate-demo-importer.php:1592
+msgid "Configuration error. Please refresh the page and try again."
+msgstr ""
+
+#: ikreate-demo-importer.php:1593
+msgid "Request failed: "
+msgstr ""
+
+#: ikreate-demo-importer.php:1594
+msgid "Network error or request timeout."
+msgstr ""
+
+#: ikreate-demo-importer.php:1595
+msgid "Access forbidden. Please check your permissions."
+msgstr ""
+
+#: ikreate-demo-importer.php:1596
+msgid "Server error. Please try again later."
+msgstr ""
+
+#: ikreate-demo-importer.php:1597
+msgid "Unknown error occurred."
+msgstr ""
+
+#: ikreate-demo-importer.php:1599
+msgid "has the wrong file type. Expected:"
+msgstr ""
+
+#: ikreate-demo-importer.php:1600
+msgid "is larger than the maximum upload size of this server:"
+msgstr ""
+
+#: ikreate-demo-importer.php:1602
+msgid "Menus found in your content file:"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:73
+msgid "Invalid import ID."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:82
+msgid "Invalid file."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:127
+msgid ""
+"URL rewriting requires WordPress 6.7 or newer. The import will continue "
+"without rewriting URLs."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:159
+#: wordpress-importer/class-wp-import.php:170
+#: wordpress-importer/class-wp-import.php:245
+#: wordpress-importer/class-wp-import.php:249
+#: wordpress-importer/class-wp-import.php:264
+msgid "Sorry, there has been an error."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:160
+msgid "The file does not exist, please try again."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:229
+msgid "All done."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:229
+msgid "Have fun!"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:230
+msgid "Remember to update the passwords and roles of imported users."
+msgstr ""
+
+#. translators: %s: file path
+#: wordpress-importer/class-wp-import.php:252
+#, php-format
+msgid ""
+"The export file could not be found at %s. It is likely that this was caused "
+"by a permissions problem."
+msgstr ""
+
+#. translators: %s: WXR version number
+#: wordpress-importer/class-wp-import.php:274
+#, php-format
+msgid ""
+"This WXR file (version %s) may not be supported by this version of the "
+"importer. Please consider updating."
+msgstr ""
+
+#. translators: %s: author name
+#: wordpress-importer/class-wp-import.php:303
 #, php-format
 msgid ""
 "Failed to import author %s. Their posts will be attributed to the current "
 "user."
 msgstr ""
 
-#. %s: category nice name
-#: wordpress-importer/class-wp-import.php:539
-#, php-format
-msgid "Failed to import category %s"
+#: wordpress-importer/class-wp-import.php:333
+msgid "Assign Authors"
 msgstr ""
 
-#. %s: Error message describing why the image import failed.
-#: classes/class-customizer-importer.php:158
-#, php-format
-msgid "Failed to import image: %s"
-msgstr ""
-
-#. %s: tag name
-#: wordpress-importer/class-wp-import.php:594
-#, php-format
-msgid "Failed to import post tag %s"
-msgstr ""
-
-#: classes/class-demo-importer.php:315
-msgid "Failed to open zip file."
-msgstr ""
-
-#: classes/class-widget-importer.php:170
-msgid "Failed to update widget option"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1165
-msgid "Fetching attachments is not enabled"
-msgstr ""
-
-#: classes/class-demo-importer.php:486
-msgid "File location is missing."
-msgstr ""
-
-#: classes/class-demo-importer.php:499
-msgid "Filesystem initialization failed."
-msgstr ""
-
-#: ikreate-demo-importer.php:844
-msgid "Finalizing Elementor Kit and regenerating styles..."
-msgstr ""
-
-#: ikreate-demo-importer.php:420
-msgid ""
-"For your website to look exactly like the demo, the import process will "
-"install and activate the following plugins if they are not installed or "
-"activated."
-msgstr ""
-
-#: ikreate-demo-importer.php:347
-msgid "Free"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:224
-msgid "Have fun!"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1563
-msgid ""
-"Howdy! Upload your WordPress eXtended RSS (WXR) file and we&#8217;ll import "
-"the posts, pages, comments, custom fields, categories, and tags into this "
-"site."
-msgstr ""
-
-#. URI of the plugin
-msgid "https://github.com/ikreatethemes/plugins"
-msgstr ""
-
-#. Author URI of the plugin
-msgid "https://ikreatethemes.com/"
-msgstr ""
-
-#. %s: default user role
 #: wordpress-importer/class-wp-import.php:334
+msgid ""
+"To make it simpler for you to edit and save the imported content, you may "
+"want to reassign the author of the imported item to an existing user of this "
+"site, such as your primary administrator account."
+msgstr ""
+
+#. translators: %s: default user role
+#: wordpress-importer/class-wp-import.php:339
 #, php-format
 msgid ""
 "If a new user is created by WordPress, a new password will be randomly "
@@ -343,446 +843,200 @@ msgid ""
 "the new user&#8217;s details will be necessary."
 msgstr ""
 
-#. Name of the plugin
-#: ikreate-demo-importer.php:184
-msgid "Ikreate Demo Importer"
-msgstr ""
-
-#: ikreate-demo-importer.php:183
-msgid "Ikreate One Click Demo Install"
-msgstr ""
-
-#. Author of the plugin
-msgid "ikreatethemes"
-msgstr ""
-
-#. %s: Demo name
-#: ikreate-demo-importer.php:393
-#, php-format
-msgid "Import %s Demo"
-msgstr ""
-
-#: ikreate-demo-importer.php:1661
-msgid "Import Another Demo"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:347
+#: wordpress-importer/class-wp-import.php:352
 msgid "Import Attachments"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:374
+#: wordpress-importer/class-wp-import.php:355
+msgid "Download and import file attachments"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:359
+msgid "Content Options"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:362
+msgid ""
+"Change all imported URLs that currently link to the previous site so that "
+"they now link to this site"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:365
+msgid "Submit"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:379
 msgid "Import author:"
 msgstr ""
 
-#: ikreate-demo-importer.php:1657
-msgid "Import Completed Successfully!"
+#: wordpress-importer/class-wp-import.php:394
+msgid "or create new user with login name:"
 msgstr ""
 
-#: ikreate-demo-importer.php:476
-msgid "Import Demo"
+#: wordpress-importer/class-wp-import.php:397
+msgid "as a new user:"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:1537
-msgid "Import WordPress"
+#: wordpress-importer/class-wp-import.php:407
+msgid "assign posts to an existing user:"
 msgstr ""
 
-#: classes/class-widget-importer.php:201
-msgid "Imported"
+#: wordpress-importer/class-wp-import.php:409
+msgid "or assign posts to an existing user:"
 msgstr ""
 
-#: classes/class-widget-importer.php:204
-msgid "Imported to Inactive"
+#: wordpress-importer/class-wp-import.php:418
+msgid "- Select -"
 msgstr ""
 
-#: ikreate-demo-importer.php:703
-msgid "Importing customizer settings..."
-msgstr ""
-
-#: ikreate-demo-importer.php:653
-msgid ""
-"Importing posts, pages and media files (This may take several minutes)..."
-msgstr ""
-
-#: ikreate-demo-importer.php:804
-msgid "Importing widgets and sidebars..."
-msgstr ""
-
-#: classes/class-demo-importer.php:141 classes/class-demo-importer.php:150
-msgid "Install"
-msgstr ""
-
-#: ikreate-demo-importer.php:368
-msgid "Install Demo"
-msgstr ""
-
-#: ikreate-demo-importer.php:1588
-msgid "Installed and Active"
-msgstr ""
-
-#: ikreate-demo-importer.php:1591
-msgid "Installed but Not Active"
-msgstr ""
-
-#: ikreate-demo-importer.php:553
-msgid "Installing and activating required plugins..."
-msgstr ""
-
-#: ikreate-demo-importer.php:532 ikreate-demo-importer.php:580
-#: ikreate-demo-importer.php:633 ikreate-demo-importer.php:689
-#: ikreate-demo-importer.php:739 ikreate-demo-importer.php:788
-#: ikreate-demo-importer.php:827 ikreate-demo-importer.php:866
-#: ikreate-demo-importer.php:1346
-msgid "Invalid demo selected"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1183
-msgid "Invalid file type"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:77
-msgid "Invalid file."
-msgstr ""
-
-#: classes/class-customizer-importer.php:219
-msgid "Invalid image URL."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:68
-msgid "Invalid import ID."
-msgstr ""
-
-#: classes/class-widget-importer.php:292
-msgid "Invalid JSON format in widget file."
-msgstr ""
-
-#: classes/class-customizer-option.php:50
-msgid "Invalid option value: cannot be null"
-msgstr ""
-
-#. %s: The name of the parser that was specified
-#: wordpress-importer/class-wxr-parser.php:25
-#: wordpress-importer/class-wxr-parser.php:35
+#. translators: %s: author display name
+#: wordpress-importer/class-wp-import.php:490
 #, php-format
-msgid "Invalid parser specified: %s"
-msgstr ""
-
-#: ikreate-demo-importer.php:468
 msgid ""
-"It is always recommended to reset the database for a complete demo import."
+"Failed to create new user for %s. Their posts will be attributed to the "
+"current user."
 msgstr ""
 
-#: ikreate-demo-importer.php:379
-msgid ""
-"It looks like the config file for the demos is missing or contains errors! "
-"Demo install can't go further!"
+#. translators: %s: category nice name
+#: wordpress-importer/class-wp-import.php:553
+#, php-format
+msgid "Failed to import category %s"
 msgstr ""
 
-#: ikreate-demo-importer.php:198
-msgid "Logo"
+#. translators: %s: tag name
+#: wordpress-importer/class-wp-import.php:608
+#, php-format
+msgid "Failed to import post tag %s"
 msgstr ""
 
-#. %s: menu slug
-#: wordpress-importer/class-wp-import.php:1096
+#. translators: 1: taxonomy name, 2: term name
+#: wordpress-importer/class-wp-import.php:673
+#: wordpress-importer/class-wp-import.php:951
+#, php-format
+msgid "Failed to import %1$s %2$s"
+msgstr ""
+
+#. translators: 1: post title, 2: post type
+#: wordpress-importer/class-wp-import.php:768
+#, php-format
+msgid "Failed to import &#8220;%1$s&#8221;: Invalid post type %2$s"
+msgstr ""
+
+#. translators: 1: post type singular name, 2: post title
+#: wordpress-importer/class-wp-import.php:811
+#, php-format
+msgid "%1$s &#8220;%2$s&#8221; already exists."
+msgstr ""
+
+#. translators: 1: post type singular name, 2: post title
+#: wordpress-importer/class-wp-import.php:910
+#, php-format
+msgid "Failed to import %1$s &#8220;%2$s&#8221;"
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:1101
+msgid "Menu item skipped due to missing menu slug"
+msgstr ""
+
+#. translators: %s: menu slug
+#: wordpress-importer/class-wp-import.php:1110
 #, php-format
 msgid "Menu item skipped due to invalid menu slug: %s"
 msgstr ""
 
-#: wordpress-importer/class-wp-import.php:1087
-msgid "Menu item skipped due to missing menu slug"
+#: wordpress-importer/class-wp-import.php:1179
+msgid "Fetching attachments is not enabled"
 msgstr ""
 
-#: classes/class-demo-importer.php:280
-msgid "Missing File Location."
+#: wordpress-importer/class-wp-import.php:1197
+msgid "Invalid file type"
 msgstr ""
 
-#: ikreate-demo-importer.php:797
-msgid "Navigation menus configured successfully"
+#: wordpress-importer/class-wp-import.php:1241
+msgid "Could not create temporary file."
 msgstr ""
 
-#: ikreate-demo-importer.php:757
-msgid "No customizer settings found to import"
-msgstr ""
-
-#: ikreate-demo-importer.php:799
-msgid "No menu configuration found"
-msgstr ""
-
-#: classes/class-widget-importer.php:211
-msgid "No Title"
-msgstr ""
-
-#: ikreate-demo-importer.php:839
-msgid "No widgets found to import"
-msgstr ""
-
-#: ikreate-demo-importer.php:1585
-msgid "Not Installed"
-msgstr ""
-
-#: classes/class-customizer-option.php:93
-msgid "Option imported successfully"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:404
-msgid "or assign posts to an existing user:"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:389
-msgid "or create new user with login name:"
-msgstr ""
-
-#: classes/class-demo-importer.php:420
-msgid "Plugin activated successfully."
-msgstr ""
-
-#: classes/class-demo-importer.php:478
-msgid "Plugin deactivated successfully."
-msgstr ""
-
-#: classes/class-demo-importer.php:428
-msgid "Plugin file not found."
-msgstr ""
-
-#: classes/class-demo-importer.php:233 classes/class-demo-importer.php:358
-msgid "Plugin installed and activated successfully."
-msgstr ""
-
-#: classes/class-demo-importer.php:241
-msgid "Plugin installed successfully."
-msgstr ""
-
-#: classes/class-demo-importer.php:365
-msgid "Plugin installed successfully. Please activate it manually."
-msgstr ""
-
-#: ikreate-demo-importer.php:343
-msgid "Premium"
-msgstr ""
-
-#: ikreate-demo-importer.php:546
-msgid "Preparing to import demo (Database not reset)"
-msgstr ""
-
-#: ikreate-demo-importer.php:1650
-msgid "Preparing to import demo..."
-msgstr ""
-
-#: ikreate-demo-importer.php:357
-msgid "Preview Demo"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:225
-msgid "Remember to update the passwords and roles of imported users."
-msgstr ""
-
-#. %s: Maximum allowed file size.
-#: wordpress-importer/class-wp-import.php:1310
-#, php-format
-msgid "Remote file is too large, limit is %s"
-msgstr ""
-
-#. 1: The HTTP error message, 2: The HTTP error code.
-#: wordpress-importer/class-wp-import.php:1265
-#, php-format
-msgid "Remote server returned the following unexpected result: %1$s (%2$s)"
-msgstr ""
-
-#. 1: The WordPress error message, 2: The WordPress error code.
-#: wordpress-importer/class-wp-import.php:1249
-#: wordpress-importer/class-wp-import.php:1281
+#. translators: 1: The WordPress error message, 2: The WordPress error code.
+#: wordpress-importer/class-wp-import.php:1263
+#: wordpress-importer/class-wp-import.php:1295
 #, php-format
 msgid "Request failed due to an error: %1$s (%2$s)"
 msgstr ""
 
-#: ikreate-demo-importer.php:419
-msgid "Required Plugins"
+#. translators: 1: The HTTP error message, 2: The HTTP error code.
+#: wordpress-importer/class-wp-import.php:1279
+#, php-format
+msgid "Remote server returned the following unexpected result: %1$s (%2$s)"
 msgstr ""
 
-#: ikreate-demo-importer.php:466
-msgid "Reset Website"
+#: wordpress-importer/class-wp-import.php:1307
+msgid "Zero size file downloaded"
 msgstr ""
 
-#: ikreate-demo-importer.php:471
-msgid ""
-"Reset Website - Check this box only if you are sure to reset the website."
+#: wordpress-importer/class-wp-import.php:1312
+msgid "Downloaded file has incorrect size"
 msgstr ""
 
-#: ikreate-demo-importer.php:1651
-msgid "Resetting database..."
+#. translators: %s: Maximum allowed file size.
+#: wordpress-importer/class-wp-import.php:1324
+#, php-format
+msgid "Remote file is too large, limit is %s"
 msgstr ""
 
-#: ikreate-demo-importer.php:467
-msgid ""
-"Resetting the website will delete all your posts, pages, custom post types, "
-"categories, taxonomies, images and all other customizer and theme option "
-"settings."
-msgstr ""
-
-#: classes/class-widget-importer.php:88
-msgid "Sidebar does not exist in theme (moving widget to Inactive)"
-msgstr ""
-
-#: classes/class-widget-importer.php:111
-msgid "Site does not support widget"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:154
-#: wordpress-importer/class-wp-import.php:165
-#: wordpress-importer/class-wp-import.php:240
-#: wordpress-importer/class-wp-import.php:244
-#: wordpress-importer/class-wp-import.php:259
-msgid "Sorry, there has been an error."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1346
+#: wordpress-importer/class-wp-import.php:1360
 msgid "Sorry, this file type is not permitted for security reasons."
 msgstr ""
 
-#: classes/class-demo-importer.php:379
-msgid "Sorry, you are not allowed to activate plugins on this site."
-msgstr ""
-
-#: classes/class-demo-importer.php:442
-msgid "Sorry, you are not allowed to deactivate plugins on this site."
-msgstr ""
-
-#: classes/class-demo-importer.php:164 classes/class-demo-importer.php:254
-msgid "Sorry, you are not allowed to install plugins on this site."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:360
-msgid "Submit"
-msgstr ""
-
-#. %s: file path
-#: wordpress-importer/class-wp-import.php:247
-#, php-format
-msgid ""
-"The export file could not be found at %s. It is likely that this was caused "
-"by a permissions problem."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:155
-msgid "The file does not exist, please try again."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1362
+#: wordpress-importer/class-wp-import.php:1376
 msgid "The uploaded file could not be moved"
 msgstr ""
 
-#: ikreate-demo-importer.php:1654
-msgid "There was an error importing the demo. Please try again."
+#: wordpress-importer/class-wp-import.php:1551
+msgid "Import WordPress"
 msgstr ""
 
-#: wordpress-importer/class-wxr-parser.php:78
-#: wordpress-importer/class-wxr-parser-simplexml.php:33
-#: wordpress-importer/class-wxr-parser-simplexml.php:41
-msgid "There was an error when reading this WXR file"
+#. translators: %s: new version number
+#: wordpress-importer/class-wp-import.php:1560
+#, php-format
+msgid ""
+"A new version of this importer is available. Please update to version %s to "
+"ensure compatibility with newer export files."
 msgstr ""
 
-#: wordpress-importer/class-wxr-parser-regex.php:98
+#: wordpress-importer/class-wp-import.php:1577
+msgid ""
+"Howdy! Upload your WordPress eXtended RSS (WXR) file and we&#8217;ll import "
+"the posts, pages, comments, custom fields, categories, and tags into this "
+"site."
+msgstr ""
+
+#: wordpress-importer/class-wp-import.php:1578
+msgid "Choose a WXR (.xml) file to upload, then click Upload file and import."
+msgstr ""
+
+#: wordpress-importer/class-wxr-parser-regex.php:116
 #: wordpress-importer/class-wxr-parser-simplexml.php:46
 #: wordpress-importer/class-wxr-parser-simplexml.php:52
-#: wordpress-importer/class-wxr-parser-xml.php:102
-#: wordpress-importer/class-wxr-parser-xml-processor.php:181
+#: wordpress-importer/class-wxr-parser-xml.php:108
 msgid ""
 "This does not appear to be a WXR file, missing/invalid WXR version number"
 msgstr ""
 
-#: ikreate-demo-importer.php:416
-msgid ""
-"This process will install all the required plugins, import contents and "
-"setup customizer and theme options."
+#: wordpress-importer/class-wxr-parser-simplexml.php:33
+#: wordpress-importer/class-wxr-parser-simplexml.php:41
+#: wordpress-importer/class-wxr-parser-xml.php:103
+#: wordpress-importer/class-wxr-parser.php:80
+msgid "There was an error when reading this WXR file"
 msgstr ""
 
-#. %s: WXR version number
-#: wordpress-importer/class-wp-import.php:269
+#. translators: %s: The name of the parser that was specified
+#: wordpress-importer/class-wxr-parser.php:37
 #, php-format
+msgid "Invalid parser specified: %s"
+msgstr ""
+
+#: wordpress-importer/class-wxr-parser.php:81
 msgid ""
-"This WXR file (version %s) may not be supported by this version of the "
-"importer. Please consider updating."
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:329
-msgid ""
-"To make it simpler for you to edit and save the imported content, you may "
-"want to reassign the author of the imported item to an existing user of this "
-"site, such as your primary administrator account."
-msgstr ""
-
-#: ikreate-demo-importer.php:1594
-msgid "Unknown"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:122
-msgid ""
-"URL rewriting requires WordPress 6.7 or newer. The import will continue "
-"without rewriting URLs."
-msgstr ""
-
-#: ikreate-demo-importer.php:1660
-msgid "View Website"
-msgstr ""
-
-#. %s: Link to the All-in-One WP Migration plugin.
-#: ikreate-demo-importer.php:406
-#, php-format
-msgid ""
-"We recommend you backup your website content before attempting to import the "
-"demo so that you can recover your website if something goes wrong. You can "
-"use %s plugin for it."
-msgstr ""
-
-#. %s: Theme name
-#: ikreate-demo-importer.php:230
-#, php-format
-msgid "Welcome to the Ikreate Demo Importer for %s"
-msgstr ""
-
-#: classes/class-widget-importer.php:132
-msgid "Widget already exists"
-msgstr ""
-
-#: classes/class-widget-importer.php:296
-msgid "Widget data is empty or invalid."
-msgstr ""
-
-#: classes/class-widget-importer.php:47
-msgid "Widget data is not available or invalid JSON format."
-msgstr ""
-
-#: classes/class-widget-importer.php:37
-msgid "Widget file does not exist."
-msgstr ""
-
-#: classes/class-widget-importer.php:285
-msgid "Widget file not found."
-msgstr ""
-
-#: ikreate-demo-importer.php:837
-msgid "Widgets imported successfully"
-msgstr ""
-
-#: ikreate-demo-importer.php:461
-msgid "Yes, Exclude Images"
-msgstr ""
-
-#: ikreate-demo-importer.php:519 ikreate-demo-importer.php:567
-#: ikreate-demo-importer.php:619 ikreate-demo-importer.php:675
-#: ikreate-demo-importer.php:725 ikreate-demo-importer.php:778
-#: ikreate-demo-importer.php:816 ikreate-demo-importer.php:856
-#: ikreate-demo-importer.php:1334
-msgid "You do not have permission to perform this action"
-msgstr ""
-
-#: ikreate-demo-importer.php:1658
-msgid "Your demo has been imported successfully. Your website is ready!"
-msgstr ""
-
-#: wordpress-importer/class-wp-import.php:1293
-msgid "Zero size file downloaded"
-msgstr ""
-
-#: classes/class-demo-importer.php:302
-msgid "ZipArchive class is not available on your server."
+"Details are shown above. The importer will now try again with a different "
+"parser..."
 msgstr ""

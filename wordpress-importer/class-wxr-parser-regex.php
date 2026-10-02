@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * WXR Parser that uses regular expressions. Fallback for installs without an XML parser.
  */
@@ -12,6 +16,20 @@ class Ikreate_Demo_Parser_Regex {
 	public $base_url      = '';
 	public $base_blog_url = '';
 	public $has_gzip;
+
+	/**
+	 * In-memory lines used when gzopen() is unavailable.
+	 *
+	 * @var string[]
+	 */
+	public $lines = array();
+
+	/**
+	 * Current line pointer for the in-memory fallback.
+	 *
+	 * @var int
+	 */
+	public $pos = 0;
 
 	public function __construct() {
 		$this->has_gzip = is_callable( 'gzopen' );
@@ -265,6 +283,9 @@ class Ikreate_Demo_Parser_Regex {
 			'is_sticky'
 		);
 
+		$post_terms    = array();
+		$post_comments = array();
+
 		$attachment_url = $this->get_tag( $post, 'wp:attachment_url' );
 		if ( $attachment_url ) {
 			$postdata['attachment_url'] = $attachment_url;
@@ -319,72 +340,66 @@ class Ikreate_Demo_Parser_Regex {
 		return '<' . strtolower( $matches[1] );
 	}
 
+	/**
+	 * Open the file. Uses gzopen() when available (also reads plain files),
+	 * otherwise reads the file into memory and serves it line by line.
+	 *
+	 * @param string $filename File path.
+	 * @param string $mode     Mode.
+	 * @return mixed File handle, true when using the in-memory fallback, or false on failure.
+	 */
 	public function fopen( $filename, $mode = 'r' ) {
 		if ( $this->has_gzip ) {
 			return gzopen( $filename, $mode );
 		}
-		
-		global $wp_filesystem;
-		
-		if ( empty( $wp_filesystem ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			WP_Filesystem();
+
+		if ( ! is_readable( $filename ) ) {
+			return false;
 		}
-		
-		// For reading, we'll use get_contents and process line by line
-		// Return a custom object that mimics file pointer behavior
-		return array(
-			'content' => $wp_filesystem->get_contents( $filename ),
-			'position' => 0,
-			'lines' => null,
-		);
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
+		$contents = file_get_contents( $filename );
+		if ( false === $contents ) {
+			return false;
+		}
+
+		$this->lines = preg_split( '/\r\n|\r|\n/', $contents );
+		$this->pos   = 0;
+
+		return true;
 	}
 
 	public function feof( $fp ) {
 		if ( $this->has_gzip ) {
 			return gzeof( $fp );
 		}
-		
-		if ( ! is_array( $fp ) ) {
-			return true;
-		}
-		
-		if ( null === $fp['lines'] ) {
-			$fp['lines'] = explode( "\n", $fp['content'] );
-		}
-		
-		return $fp['position'] >= count( $fp['lines'] );
+
+		return $this->pos >= count( $this->lines );
 	}
 
 	public function fgets( $fp, $len = 8192 ) {
 		if ( $this->has_gzip ) {
 			return gzgets( $fp, $len );
 		}
-		
-		if ( ! is_array( $fp ) ) {
+
+		if ( $this->pos >= count( $this->lines ) ) {
 			return false;
 		}
-		
-		if ( null === $fp['lines'] ) {
-			$fp['lines'] = explode( "\n", $fp['content'] );
-		}
-		
-		if ( $fp['position'] >= count( $fp['lines'] ) ) {
-			return false;
-		}
-		
-		$line = $fp['lines'][ $fp['position'] ];
-		$fp['position']++;
-		
-		return $line;
+
+		$line = $this->lines[ $this->pos ];
+		++$this->pos;
+
+		return $line . "\n";
 	}
 
 	public function fclose( $fp ) {
 		if ( $this->has_gzip ) {
 			return gzclose( $fp );
 		}
-		
-		// Nothing to close for WP_Filesystem
+
+		$this->lines = array();
+		$this->pos   = 0;
+
 		return true;
 	}
 }

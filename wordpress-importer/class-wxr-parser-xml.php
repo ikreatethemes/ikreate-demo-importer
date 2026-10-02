@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * WXR Parser that makes use of the XML Parser PHP extension.
  */
@@ -89,12 +93,14 @@ class Ikreate_Demo_Parser_XML {
 		xml_set_character_data_handler( $xml, array( $this, 'cdata' ) );
 		xml_set_element_handler( $xml, array( $this, 'tag_open' ), array( $this, 'tag_close' ) );
 
-		if ( ! xml_parse( $xml, file_get_contents( $file ), true ) ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
+		$contents = file_get_contents( $file );
+		if ( ! xml_parse( $xml, $contents, true ) ) {
 			$current_line   = xml_get_current_line_number( $xml );
 			$current_column = xml_get_current_column_number( $xml );
 			$error_code     = xml_get_error_code( $xml );
 			$error_string   = xml_error_string( $error_code );
-			return new WP_Error( 'XML_parse_error', 'There was an error when reading this WXR file', array( $current_line, $current_column, $error_string ) );
+			return new WP_Error( 'XML_parse_error', __( 'There was an error when reading this WXR file', 'ikreate-demo-importer' ), array( $current_line, $current_column, $error_string ) );
 		}
 		xml_parser_free( $xml );
 

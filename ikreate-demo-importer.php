@@ -1,17 +1,17 @@
 <?php
 /*
 Plugin Name: Ikreate Demo Importer
-Plugin URI: https://github.com/ikreatethemes/plugins
-Description: Easily imports your content, customizer, widgets and theme settings with one click.
-Version: 1.0.0
+Plugin URI: https://github.com/ikreatethemes/ikreate-demo-importer
+Description: Easily import your content, widgets, and Customizer settings with just one click. Theme authors can enable a simple demo importer for their theme’s demo data.
+Version: 1.0.3
 Requires at least: 5.5
-Requires PHP: 7.2
+Requires PHP: 7.4
 Author: ikreatethemes
-Author URI:  https://ikreatethemes.com/
+Author URI: https://ikreatethemes.com/
 Text Domain: ikreate-demo-importer
 Domain Path: /languages
-License: GPL v3 or later
-License URI: URI: http://www.gnu.org/licenses/gpl-3.0.html
+License: GPLv3 or later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 */
 
 // Exit if accessed directly.
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define('IKDI_VERSION', '1.0.0');
+define( 'IKDI_VERSION', '1.0.3' );
 
 define( 'IKDI_FILE', __FILE__ );
 define( 'IKDI_PLUGIN_BASENAME', plugin_basename( IKDI_FILE ) );
@@ -72,6 +72,13 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         public $plugin_active_count;
 
         /**
+         * Names of plugins that could not be installed.
+         *
+         * @var string[]
+         */
+        public $plugin_failed = array();
+
+        /**
          * Theme name.
          *
          * @var string
@@ -84,6 +91,13 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
          * @var array
          */
         public $ajax_response = array();
+
+        /**
+         * Hook suffix of the demo importer admin page.
+         *
+         * @var string
+         */
+        public $page_hook = '';
         
         /**
          * Constructor
@@ -95,93 +109,110 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
             $this->plugin_active_count = 0;
 
             $theme = wp_get_theme();
-            $this->theme_name = $theme->Name;
+            $this->theme_name = $theme->get( 'Name' );
 
-            // Include necessary files
-            $this->configFile = include IKDI_PATH . 'import_config.php';
+            // Include necessary files.
+            $config_from_file = include IKDI_PATH . 'import_config.php';
             require_once IKDI_PATH . 'classes/class-demo-importer.php';
             require_once IKDI_PATH . 'classes/class-customizer-importer.php';
             require_once IKDI_PATH . 'classes/class-widget-importer.php';
+            require_once IKDI_PATH . 'classes/class-manual-importer.php';
+            require_once IKDI_PATH . 'classes/class-demo-config.php';
+            require_once IKDI_PATH . 'classes/class-admin-view.php';
 
-            // Amin Menu
-            add_action('admin_menu', array($this, 'ikreate_themes_admin_menu'));
-            
-            // Add necesary backend JS
-            add_action('admin_enqueue_scripts', array($this, 'ikreate_themes_admin_enqueue_backend_scripts'));
+            // Normalize every supported demo format (plugin config, theme or plugin filters).
+            $this->configFile = Ikreate_Demo_Config::get_demos( $config_from_file );
 
-            // Uploads SVG 
-            add_filter('upload_mimes', array($this, 'ikreate_themes_add_svg_mime_type'));
-        
-            // Actions for the ajax call
-            add_action('wp_ajax_ikreate_themes_install_demo', array($this, 'ikreate_themes_install_demo'));
-            add_action('wp_ajax_ikreate_themes_install_plugin', array($this, 'ikreate_themes_install_plugin'));
-            add_action('wp_ajax_ikreate_themes_ajax_download_files', array($this, 'ikreate_themes_ajax_download_files'));
-            add_action('wp_ajax_ikreate_themes_import_xml', array($this, 'ikreate_themes_import_xml'));
-            add_action('wp_ajax_ikreate_themes_customizer_import', array($this, 'ikreate_themes_customizer_import'));
-            add_action('wp_ajax_ikreate_themes_menu_import', array($this, 'ikreate_themes_menu_import'));
-            add_action('wp_ajax_ikreate_themes_importing_widget', array($this, 'ikreate_themes_importing_widget'));
-            add_action('wp_ajax_ikreate_themes_finalize_elementor', array($this, 'ikreate_themes_finalize_elementor'));
+            // Admin menu.
+            add_action( 'admin_menu', array( $this, 'ikreate_themes_admin_menu' ) );
+
+            // Add necessary backend JS and CSS.
+            add_action( 'admin_enqueue_scripts', array( $this, 'ikreate_themes_admin_enqueue_backend_scripts' ) );
+
+            // Actions for the ajax calls.
+            add_action( 'wp_ajax_ikreate_themes_install_demo', array( $this, 'ikreate_themes_install_demo' ) );
+            add_action( 'wp_ajax_ikreate_themes_manual_upload', array( $this, 'ikreate_themes_manual_upload' ) );
+            add_action( 'wp_ajax_ikreate_themes_install_plugin', array( $this, 'ikreate_themes_install_plugin' ) );
+            add_action( 'wp_ajax_ikreate_themes_ajax_download_files', array( $this, 'ikreate_themes_ajax_download_files' ) );
+            add_action( 'wp_ajax_ikreate_themes_import_xml', array( $this, 'ikreate_themes_import_xml' ) );
+            add_action( 'wp_ajax_ikreate_themes_customizer_import', array( $this, 'ikreate_themes_customizer_import' ) );
+            add_action( 'wp_ajax_ikreate_themes_menu_import', array( $this, 'ikreate_themes_menu_import' ) );
+            add_action( 'wp_ajax_ikreate_themes_importing_widget', array( $this, 'ikreate_themes_importing_widget' ) );
+            add_action( 'wp_ajax_ikreate_themes_import_redux', array( $this, 'ikreate_themes_import_redux' ) );
+            add_action( 'wp_ajax_ikreate_themes_finalize_elementor', array( $this, 'ikreate_themes_finalize_elementor' ) );
         }
 
 
         /**
-		 * Format success message.
-		 *
-		 * @param string $message Message text.
-		 * @return string Formatted message.
-		 */
-		private function format_success_message( $message ) {
-			return '<span class="dashicons dashicons-yes-alt" style="color: #46b450;"></span> ' . esc_html( $message );
-		}
+         * Build a status message. Colors and layout live in the stylesheet (.ikdi-msg).
+         *
+         * @param string $type    Message type: success, info, warning, error or processing.
+         * @param string $icon    Dashicons class.
+         * @param string $message Message text (escaped here).
+         * @return string Message markup.
+         */
+        private function format_message( $type, $icon, $message ) {
+            return '<span class="ikdi-msg ikdi-msg--' . esc_attr( $type ) . '"><span class="dashicons ' . esc_attr( $icon ) . '" aria-hidden="true"></span><span class="ikdi-msg__text">' . esc_html( $message ) . '</span></span>';
+        }
 
-		/**
-		 * Format info message.
-		 *
-		 * @param string $message Message text.
-		 * @return string Formatted message.
-		 */
-		private function format_info_message( $message ) {
-			return '<span class="dashicons dashicons-info" style="color: #00a0d2;"></span> ' . esc_html( $message );
-		}
+        /**
+         * Format success message.
+         *
+         * @param string $message Message text.
+         * @return string Formatted message.
+         */
+        private function format_success_message( $message ) {
+            return $this->format_message( 'success', 'dashicons-yes-alt', $message );
+        }
 
-		/**
-		 * Format warning message.
-		 *
-		 * @param string $message Message text.
-		 * @return string Formatted message.
-		 */
-		private function format_warning_message( $message ) {
-			return '<span class="dashicons dashicons-warning" style="color: #f56e28;"></span> ' . esc_html( $message );
-		}
+        /**
+         * Format info message.
+         *
+         * @param string $message Message text.
+         * @return string Formatted message.
+         */
+        private function format_info_message( $message ) {
+            return $this->format_message( 'info', 'dashicons-info', $message );
+        }
 
-		/**
-		 * Format error message.
-		 *
-		 * @param string $message Message text.
-		 * @return string Formatted message.
-		 */
-		private function format_error_message( $message ) {
-			return '<span class="dashicons dashicons-dismiss" style="color: #dc3232;"></span> ' . esc_html( $message );
-		}
+        /**
+         * Format warning message.
+         *
+         * @param string $message Message text.
+         * @return string Formatted message.
+         */
+        private function format_warning_message( $message ) {
+            return $this->format_message( 'warning', 'dashicons-warning', $message );
+        }
 
-		/**
-		 * Format processing message.
-		 *
-		 * @param string $message Message text.
-		 * @return string Formatted message.
-		 */
-		private function format_processing_message( $message ) {
-			return '<span class="dashicons dashicons-update" style="color: #0073aa; animation: rotation 2s infinite linear;"></span> ' . esc_html( $message );
-		}
+        /**
+         * Format error message.
+         *
+         * @param string $message Message text.
+         * @return string Formatted message.
+         */
+        private function format_error_message( $message ) {
+            return $this->format_message( 'error', 'dashicons-dismiss', $message );
+        }
+
+        /**
+         * Format processing message.
+         *
+         * @param string $message Message text.
+         * @return string Formatted message.
+         */
+        private function format_processing_message( $message ) {
+            return $this->format_message( 'processing', 'dashicons-update', $message );
+        }
 
 		/**
 		 * Register admin menu.
 		 */
 		public function ikreate_themes_admin_menu() {
-			add_submenu_page(
+			$this->page_hook = add_submenu_page(
 				'themes.php',
 				esc_html__( 'Ikreate One Click Demo Install', 'ikreate-demo-importer' ),
-				esc_html__( 'Ikreate Demo Importer', 'ikreate-demo-importer' ),
+				esc_html__( 'Import Demo Data', 'ikreate-demo-importer' ),
 				'manage_options',
 				'ikreate-demo-importer',
 				array( $this, 'ikreate_themes_display_demos_page' )
@@ -189,26 +220,7 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
 		}
 
         /**
-		 * Render admin footer preview div.
-		 */
-		public function ikreate_themes_render_admin_footer() { ?>
-			<div id="demo-preview" class="ikreate-sites-welcome">
-				<div class="header">
-					<span class="logo">
-						<img src="<?php echo esc_url( IKDI_ASSETS_URL . 'logo.svg' ); ?>" alt="<?php esc_attr_e( 'Logo', 'ikreate-demo-importer' ); ?>">
-						<h3 class="title"><?php esc_html_e( 'Demo Preview', 'ikreate-demo-importer' ); ?></h3>
-					</span>
-					<a href="#" class="close preview-close">
-						<span class="dashicons dashicons-no-alt"></span>
-					</a>
-				</div>
-				<iframe title="<?php esc_attr_e( 'Demo Preview', 'ikreate-demo-importer' ); ?>"></iframe>
-			</div>
-			<?php
-		}
-
-        /**
-		 * Add SVG mime type support.
+		 * Add SVG mime type support. Only attached while a demo is being imported.
 		 *
 		 * @param array $file_types Existing file types.
 		 * @return array Modified file types.
@@ -219,685 +231,599 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
 		}
 
         /**
-		 * Display welcome notice.
-		 */
-		public function ikreate_themes_display_welcome_notice() { ?>
-			<div class="welcome-notice">
-				<h2>
-					<?php
-                        echo sprintf(
-                            /* translators: %s: Theme name */
-                            esc_html__( 'Welcome to the Ikreate Demo Importer for %s', 'ikreate-demo-importer' ),
-                            esc_html( $this->theme_name )
-                        );
-					?>
-				</h2>
-			</div>
-			<?php
-		}
-
-        /**
-         * Ikreate Demo Importer Tag and Search Filter
+         * Display the available demos
          */
-        function ikreate_themes_display_tag_search_filter() {
-
-            if (!is_array($this->configFile) || is_null($this->configFile)) {
-                return;
-            }
-
-            $tags = array();
-            $pagebuilders = array();
-
-            // Collect tags from all demos
-            foreach ($this->configFile as $demo_slug => $demo_pack) {
-                if (isset($demo_pack['tags']) && is_array($demo_pack['tags'])) {
-                    foreach ($demo_pack['tags'] as $key => $tag) {
-                        $tags[$key] = $tag;
-                    }
-                }
-            }
-
-            // Collect pagebuilders from all demos
-            foreach ($this->configFile as $demo_slug => $demo_pack) {
-                if (isset($demo_pack['pagebuilder']) && is_array($demo_pack['pagebuilder'])) {
-                    foreach ($demo_pack['pagebuilder'] as $key => $pagebuilder) {
-                        $pagebuilders[$key] = $pagebuilder;
-                    }
-                }
-            }
-
-            // Sort arrays
-            asort($tags);
-            asort($pagebuilders);
-            
-            // Only display if there are tags or pagebuilders
-            if (empty($tags) && empty($pagebuilders)) {
-                return;
-            }
-            ?>
-            <div class="ikreate-theme-tab-filter">
-                <?php if (!empty($tags)) { ?>
-                    <div class="ikreate-theme-tab-group ikreate-theme-tag-group" data-filter-group="tag">
-                        <div class="ikreate-theme-tab" data-filter="*">
-                            <?php esc_html_e('All', 'ikreate-demo-importer'); ?>
-                        </div>
-                        <?php foreach ($tags as $key => $value) { ?>
-                            <div class="ikreate-theme-tab" data-filter=".<?php echo esc_attr($key); ?>">
-                                <?php echo esc_html($value); ?>
-                            </div>
-                        <?php } ?>
-                    </div>
-                <?php } ?>
-                
-                <?php if (!empty($pagebuilders)) { ?>
-                    <div class="ikreate-theme-tab-group ikreate-theme-pagebuilder-group" data-filter-group="pagebuilder">
-                        <div class="ikreate-theme-tab" data-filter="*">
-                            <?php esc_html_e('All', 'ikreate-demo-importer'); ?>
-                        </div>
-                        <?php foreach ($pagebuilders as $key => $value) { ?>
-                            <div class="ikreate-theme-tab" data-filter=".<?php echo esc_attr($key); ?>">
-                                <?php echo esc_html($value); ?>
-                            </div>
-                        <?php } ?>
-                    </div>
-                <?php } ?>
-            </div>
-            <?php
+        public function ikreate_themes_display_demos_page() {
+            $view = new Ikreate_Demo_Admin_View( $this->configFile, $this->theme_name );
+            $view->render();
         }
 
         /**
-         * Display the available demos
+         * Capability check shared by every AJAX step. Ends the request on failure.
+         * The nonce is verified with check_ajax_referer() by each AJAX callback itself.
          */
-        function ikreate_themes_display_demos_page() { ?>
+        private function ikreate_themes_ajax_check_capability() {
 
-            <div class="wrap ikreate-theme-demo-importer-wrap">
-                <?php $this->ikreate_themes_display_welcome_notice(); ?>
-                
-                <div class="main-wrapper">
-                    <?php $this->ikreate_themes_display_tag_search_filter(); ?>
-                    
-                    <?php if (is_array($this->configFile) && !is_null($this->configFile)) { ?>
-                        <div class="ikreate-theme-demo-box-wrap wp-clearfix">
-                            <?php
-                            // Loop through Demos
-                            foreach ($this->configFile as $demo_slug => $demo_pack) {
-                                $tags = '';
-                                $pagebuilder = '';
-                                $categories = '';
-
-                                if (isset($demo_pack['tags'])) {
-                                    $tags = implode(' ', array_keys($demo_pack['tags']));
-                                }
-
-                                if (isset($demo_pack['pagebuilder'])) {
-                                    $pagebuilder = implode(' ', array_keys($demo_pack['pagebuilder']));
-                                }
-
-                                $classes = trim($tags . ' ' . $pagebuilder . ' ' . $categories);
-                                $type = isset($demo_pack['type']) ? $demo_pack['type'] : 'free';
-                            ?>
-                                <div id="<?php echo esc_attr($demo_slug); ?>" class="ikreate-theme-demo-box <?php echo esc_attr($classes); ?>">
-                                    <div class="ikreate-theme-demo-elements">
-                                        <?php if ($type === 'pro') { ?>
-                                            <div class="ikreate-demo-ribbon">
-                                                <span><?php esc_html_e('Premium', 'ikreate-demo-importer'); ?></span>
-                                            </div>
-                                        <?php } elseif ($type === 'free') { ?>
-                                            <div class="ikreate-demo-ribbon free">
-                                                <span><?php esc_html_e('Free', 'ikreate-demo-importer'); ?></span>
-                                            </div>
-                                        <?php } ?>
-                                        
-                                        <img src="<?php echo esc_url($demo_pack['image']); ?>" alt="<?php echo esc_attr($demo_pack['name']); ?>">
-                                        
-                                        <div class="ikreate-theme-demo-actions">
-                                            <h4><?php echo esc_html($demo_pack['name']); ?></h4>
-                                            <div class="ikreate-theme-demo-buttons">
-                                                <a href="<?php echo esc_url($demo_pack['preview_url']); ?>" target="_blank" rel="noopener noreferrer" class="button preview">
-                                                    <?php esc_html_e('Preview Demo', 'ikreate-demo-importer'); ?>
-                                                </a>
-                                                
-                                                <?php if ($type === 'pro') {
-                                                    $buy_url = isset($demo_pack['buy_url']) ? $demo_pack['buy_url'] : '#';
-                                                    ?>
-                                                    <a href="<?php echo esc_url($buy_url); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary">
-                                                        <?php esc_html_e('Buy Now', 'ikreate-demo-importer'); ?>
-                                                    </a>
-                                                <?php } else { ?>
-                                                    <a href="#ikreate-theme-modal-<?php echo esc_attr($demo_slug); ?>" class="ikreate-theme-modal-button button button-primary">
-                                                        <?php esc_html_e('Install Demo', 'ikreate-demo-importer'); ?>
-                                                    </a>
-                                                <?php } ?>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php } ?>
-                        </div>
-                    <?php } else { ?>
-                        <div class="ikreate-theme-demo-wrap">
-                            <?php esc_html_e('It looks like the config file for the demos is missing or contains errors! Demo install can\'t go further!', 'ikreate-demo-importer'); ?>
-                        </div>
-                    <?php }
-
-                    /**
-                     * Demo Modals
-                     */
-                    if (is_array($this->configFile) && !is_null($this->configFile)) {
-                        foreach ($this->configFile as $demo_slug => $demo_pack) { ?>
-                            <div id="ikreate-theme-modal-<?php echo esc_attr($demo_slug); ?>" class="ikreate-theme-modal" style="display: none;">
-                                <div class="ikreate-theme-modal-header">
-                                    <h2>
-                                        <?php
-                                        /* translators: %s: Demo name */
-                                        printf(esc_html__('Import %s Demo', 'ikreate-demo-importer'), esc_html($demo_pack['name']));
-                                        ?>
-                                    </h2>
-                                    <div class="ikreate-theme-modal-back">
-                                        <span class="dashicons dashicons-no-alt"></span>
-                                    </div>
-                                </div>
-
-                                <div class="ikreate-theme-modal-wrap">
-                                    <p>
-                                        <?php
-                                            printf(
-                                                /* translators: %s: Link to the All-in-One WP Migration plugin. */
-                                                esc_html__(
-                                                    'We recommend backing up your website content before importing the demo, so you can easily restore your site if anything goes wrong. You can use the %s plugin for this.'
-                                                ),
-                                                '<a href="https://wordpress.org/plugins/all-in-one-wp-migration/" target="_blank" rel="noopener noreferrer">' .
-                                                    esc_html__( 'All in One WP Migration', 'ikreate-demo-importer' ) .
-                                                '</a>'
-                                            );
-                                        ?>
-                                    </p>
-                                    <p><?php esc_html_e('This process will install all the required plugins, import contents and setup customizer and theme options.', 'ikreate-demo-importer'); ?></p>
-                                    
-                                    <div class="ikreate-theme-modal-recommended-plugins">
-                                        <h4><?php esc_html_e('Required Plugins', 'ikreate-demo-importer'); ?></h4>
-                                        <p><?php esc_html_e('For your website to look exactly like the demo, the import process will install and activate the following plugins if they are not installed or activated.', 'ikreate-demo-importer'); ?></p>
-                                        
-                                        <?php
-                                            $plugins = isset($demo_pack['plugins']) ? $demo_pack['plugins'] : array();
-                                            if (is_array($plugins) && !empty($plugins)) {
-                                        ?>
-                                            <ul>
-                                                <?php
-                                                foreach ($plugins as $plugin) {
-                                                    $name = isset($plugin['name']) ? $plugin['name'] : '';
-                                                    $file_path = isset($plugin['file_path']) ? $plugin['file_path'] : '';
-                                                    
-                                                    if (empty($file_path)) {
-                                                        continue;
-                                                    }
-                                                    
-                                                    $status = Ikreate_Demo_Plugin_Importer::ikreate_themes_plugin_active_status($file_path);
-                                                    
-                                                    if ($status === 'active') {
-                                                        $plugin_class = '<span class="dashicons dashicons-yes-alt"></span>';
-                                                    } elseif ($status === 'inactive') {
-                                                        $plugin_class = '<span class="dashicons dashicons-warning"></span>';
-                                                    } else {
-                                                        $plugin_class = '<span class="dashicons dashicons-download"></span>';
-                                                    }
-                                                    ?>
-                                                    <li class="ikreate-theme-<?php echo esc_attr($status); ?>">
-                                                        <?php 
-                                                        echo wp_kses_post($plugin_class) . ' ' . esc_html($name) . ' <i>' . esc_html($this->ikreate_themes_get_plugin_status($status)) . '</i>'; 
-                                                        ?>
-                                                    </li>
-                                                <?php } ?>
-                                            </ul>
-                                        <?php } ?>
-                                    </div>
-
-                                    <div class="ikreate-theme-exclude-image-checkbox">
-                                        <h4><?php esc_html_e('Exclude Images', 'ikreate-demo-importer'); ?></h4>
-                                        <p><?php esc_html_e('Check this option if importing demo fails multiple times. Excluding images will make the demo import process super quick.', 'ikreate-demo-importer'); ?></p>
-                                        <label>
-                                            <input id="checkbox-exclude-image-<?php echo esc_attr($demo_slug); ?>" type="checkbox" value="1"/>
-                                            <?php esc_html_e('Yes, Exclude Images', 'ikreate-demo-importer'); ?>
-                                        </label>
-                                    </div>
-
-                                    <div class="ikreate-theme-reset-checkbox">
-                                        <h4><?php esc_html_e('Reset Website', 'ikreate-demo-importer'); ?></h4>
-                                        <p><?php esc_html_e('Resetting the website will delete all your posts, pages, custom post types, categories, taxonomies, images and all other customizer and theme option settings.', 'ikreate-demo-importer'); ?></p>
-                                        <p><?php esc_html_e('It is always recommended to reset the database for a complete demo import.', 'ikreate-demo-importer'); ?></p>
-                                        <label>
-                                            <input id="checkbox-reset-<?php echo esc_attr($demo_slug); ?>" type="checkbox" value="1"/>
-                                            <?php esc_html_e('Reset Website - Check this box only if you are sure to reset the website.', 'ikreate-demo-importer'); ?>
-                                        </label>
-                                    </div>
-
-                                    <a href="javascript:void(0)" data-demo-slug="<?php echo esc_attr($demo_slug); ?>" class="button button-primary ikreate-theme-import-demo">
-                                        <?php esc_html_e('Import Demo', 'ikreate-demo-importer'); ?>
-                                    </a>
-                                    <a href="javascript:void(0)" class="button ikreate-theme-modal-cancel">
-                                        <?php esc_html_e('Cancel', 'ikreate-demo-importer'); ?>
-                                    </a>
-                                </div>
-                            </div>
-                    <?php } } ?>
-
-                    <div id="ikreate-theme-import-progress" style="display: none">
-                        <h2 class="ikreate-theme-import-progress-header">
-                            <?php esc_html_e('Demo Import Progress', 'ikreate-demo-importer'); ?>
-                        </h2>
-                        <div class="ikreate-theme-import-progress-wrap">
-                            <div class="ikreate-theme-import-loader">
-                                <div class="ikreate-theme-loader-content">
-                                    <div class="ikreate-theme-loader-content-inside">
-                                        <div class="ikreate-theme-loader-rotater"></div>
-                                        <div class="ikreate-theme-loader-line-point"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="ikreate-theme-import-progress-message"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <?php
-            // Render admin footer if on the correct page
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reading page parameter for display logic only, no data processing
-            if (isset($_GET['page']) && $_GET['page'] === 'ikreate-demo-importer') {
-                $this->ikreate_themes_render_admin_footer();
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_send_json_error(
+                    array(
+                        'message' => $this->format_error_message( __( 'You do not have permission to perform this action', 'ikreate-demo-importer' ) ),
+                    ),
+                    403
+                );
             }
+        }
+
+        /**
+         * Shared AJAX guard: checks capability and nonce, validates the demo slug
+         * and returns the sanitized request values.
+         *
+         * @return array {
+         *     @type string $demo           Demo slug (validated against the configuration).
+         *     @type string $exclude_images 'true' or 'false'.
+         *     @type bool   $reset          Whether a database reset was requested.
+         * }
+         */
+        private function ikreate_themes_ajax_guard() {
+
+            $this->ikreate_themes_ajax_check_capability();
+            check_ajax_referer( 'demo-importer-ajax', 'security' );
+
+            $demo_slug = isset( $_POST['demo'] ) ? sanitize_text_field( wp_unslash( $_POST['demo'] ) ) : '';
+            $is_manual = ( Ikreate_Demo_Manual_Importer::SLUG === $demo_slug );
+
+            if ( '' === $demo_slug || 0 !== validate_file( $demo_slug ) || ( ! $is_manual && ! isset( $this->configFile[ $demo_slug ] ) ) ) {
+                wp_send_json_error(
+                    array(
+                        'message' => $this->format_error_message( __( 'Invalid demo selected', 'ikreate-demo-importer' ) ),
+                    ),
+                    400
+                );
+            }
+
+            $exclude_images = isset( $_POST['excludeImages'] ) ? sanitize_text_field( wp_unslash( $_POST['excludeImages'] ) ) : 'false';
+            $reset          = isset( $_POST['reset'] ) ? sanitize_text_field( wp_unslash( $_POST['reset'] ) ) : 'false';
+
+            // Plugins ticked by the user (validated against the demo's plugin list when installing).
+            $plugins = array();
+            if ( isset( $_POST['plugins'] ) ) {
+                $plugins = array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['plugins'] ) ) ) );
+            }
+
+            return array(
+                'demo'           => $demo_slug,
+                'is_manual'      => $is_manual,
+                'exclude_images' => ( 'true' === $exclude_images ) ? 'true' : 'false',
+                'reset'          => ( 'true' === $reset ),
+                'plugins'        => $plugins,
+            );
+        }
+
+        /**
+         * Manual import, step 1: receive and validate the uploaded files.
+         *
+         * Files are validated before anything is reset or imported, so a bad
+         * file never leaves the site half-changed.
+         */
+        public function ikreate_themes_manual_upload() {
+
+            $this->ikreate_themes_ajax_check_capability();
+            check_ajax_referer( 'demo-importer-ajax', 'security' );
+
+            $exclude_images = isset( $_POST['excludeImages'] ) ? sanitize_text_field( wp_unslash( $_POST['excludeImages'] ) ) : 'false';
+            $home_slug      = isset( $_POST['home_slug'] ) ? sanitize_title( wp_unslash( $_POST['home_slug'] ) ) : '';
+            $blog_slug      = isset( $_POST['blog_slug'] ) ? sanitize_title( wp_unslash( $_POST['blog_slug'] ) ) : '';
+            $menus          = isset( $_POST['menus'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['menus'] ) ) : array();
+
+            if ( ! $this->ikreate_themes_prepare_pack_dir( Ikreate_Demo_Manual_Importer::SLUG ) ) {
+                wp_send_json_error(
+                    array(
+                        'message' => $this->format_error_message( __( 'The upload folder could not be created. Please check the permissions of your uploads directory.', 'ikreate-demo-importer' ) ),
+                    ),
+                    500
+                );
+            }
+
+            $result = Ikreate_Demo_Manual_Importer::process_upload( $this->ikreate_themes_demo_upload_dir( Ikreate_Demo_Manual_Importer::SLUG ) );
+
+            if ( is_wp_error( $result ) ) {
+                $this->ikreate_themes_cleanup_demo_files();
+                wp_send_json_error(
+                    array(
+                        'message' => $this->format_error_message( $result->get_error_message() ),
+                    ),
+                    400
+                );
+            }
+
+            Ikreate_Demo_Manual_Importer::save_settings( $home_slug, $blog_slug, $menus );
+
+            $this->ajax_response['complete_message']  = $this->format_success_message(
+                __( 'Files uploaded and checked successfully', 'ikreate-demo-importer' )
+            );
+            $this->ajax_response['demo']              = Ikreate_Demo_Manual_Importer::SLUG;
+            $this->ajax_response['excludeImages']     = ( 'true' === $exclude_images ) ? 'true' : 'false';
+            $this->ajax_response['next_step']         = 'ikreate_themes_install_demo';
+            $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                __( 'Preparing to import...', 'ikreate-demo-importer' )
+            );
+
+            $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Do the install on AJAX call
          */
-        function ikreate_themes_install_demo() {
+        public function ikreate_themes_install_demo() {
 
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+            $request = $this->ikreate_themes_ajax_guard();
 
-            // Verify nonce for security
-            check_ajax_referer('demo-importer-ajax', 'security');
-
-            // Get and sanitize the demo slug
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Check if database reset is requested
-            $reset_database = isset($_POST['reset']) && $_POST['reset'] === 'true';
-
-            if ($reset_database) {
+            if ( $request['reset'] ) {
                 $this->ikreate_themes_database_reset();
                 $this->ajax_response['complete_message'] = $this->format_success_message(
-                    esc_html__('Database reset completed successfully', 'ikreate-demo-importer')
+                    __( 'Database reset completed successfully', 'ikreate-demo-importer' )
                 );
             } else {
                 $this->ajax_response['complete_message'] = $this->format_info_message(
-                    esc_html__('Preparing to import demo (Database not reset)', 'ikreate-demo-importer')
+                    __( 'Preparing to import demo (Database not reset)', 'ikreate-demo-importer' )
                 );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = 'ikreate_themes_install_plugin';
-            $this->ajax_response['next_step_message'] = $this->format_processing_message(
-                esc_html__('Installing and activating required plugins...', 'ikreate-demo-importer')
-            );
-            
+            $this->ajax_response['demo'] = $request['demo'];
+
+            if ( $request['is_manual'] && empty( $request['plugins'] ) ) {
+                // Manual import without plugins: nothing to install or download.
+                $this->ajax_response['next_step']         = 'ikreate_themes_import_xml';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                    __( 'Importing posts, pages and media files (This may take several minutes)...', 'ikreate-demo-importer' )
+                );
+            } else {
+                $this->ajax_response['next_step']         = 'ikreate_themes_install_plugin';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                    __( 'Installing and activating required plugins...', 'ikreate-demo-importer' )
+                );
+            }
+
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Install required plugins on AJAX call
          */
-        function ikreate_themes_install_plugin() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_install_plugin() {
 
-            // Verify nonce for security
-            check_ajax_referer('demo-importer-ajax', 'security');
-            
-            // Get and sanitize the demo slug
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
+            $request = $this->ikreate_themes_ajax_guard();
 
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Install Required Plugins
-            $this->ikreate_themes_install_plugins($demo_slug);
+            // Install and activate the required plugins and the ones the user ticked.
+            $this->ikreate_themes_install_plugins( $request['demo'], $request['plugins'] );
             $plugin_install_count = $this->plugin_install_count;
-            
-            if ($plugin_install_count > 0) {
-                $this->ajax_response['complete_message'] = $this->format_success_message(
+            $messages             = '';
+
+            if ( $plugin_install_count > 0 ) {
+                $messages .= $this->format_success_message(
                     sprintf(
                         /* translators: %d: Number of plugins installed */
-                        esc_html__('%d plugin(s) installed and activated successfully', 'ikreate-demo-importer'),
+                        __( '%d plugin(s) installed and activated successfully', 'ikreate-demo-importer' ),
                         $plugin_install_count
                     )
                 );
-            } else {
-                $this->ajax_response['complete_message'] = $this->format_info_message(
-                    esc_html__('All required plugins already installed and active', 'ikreate-demo-importer')
+            } elseif ( empty( $this->plugin_failed ) ) {
+                $messages .= $this->format_info_message(
+                    __( 'All selected plugins are already installed and active', 'ikreate-demo-importer' )
                 );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = 'ikreate_themes_ajax_download_files';
-            $this->ajax_response['next_step_message'] = $this->format_processing_message(
-                esc_html__('Downloading demo content files...', 'ikreate-demo-importer')
-            );
-            
+            if ( ! empty( $this->plugin_failed ) ) {
+                $messages .= $this->format_warning_message(
+                    sprintf(
+                        /* translators: %s: Comma separated plugin names. */
+                        __( 'These plugins could not be installed automatically: %s. The import continues, but parts of the demo may not display correctly.', 'ikreate-demo-importer' ),
+                        implode( ', ', $this->plugin_failed )
+                    )
+                );
+            }
+
+            $this->ajax_response['complete_message'] = $messages;
+
+            $this->ajax_response['demo'] = $request['demo'];
+
+            if ( $request['is_manual'] ) {
+                $this->ajax_response['next_step']         = 'ikreate_themes_import_xml';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                    __( 'Importing posts, pages and media files (This may take several minutes)...', 'ikreate-demo-importer' )
+                );
+            } else {
+                $this->ajax_response['next_step']         = 'ikreate_themes_ajax_download_files';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                    __( 'Downloading demo content files...', 'ikreate-demo-importer' )
+                );
+            }
+
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Download demo files on AJAX call
          */
-        function ikreate_themes_ajax_download_files() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_ajax_download_files() {
 
-            // Verify nonce for security
-            check_ajax_referer('demo-importer-ajax', 'security');
+            $request = $this->ikreate_themes_ajax_guard();
+            $demo    = $request['is_manual'] ? array() : $this->configFile[ $request['demo'] ];
+            $error   = '';
 
-            // Get and sanitize the demo slug
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            $exclude_images = isset($_POST['excludeImages']) ? sanitize_text_field(wp_unslash($_POST['excludeImages'])) : '';
-
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Validate external URL exists
-            if (empty($this->configFile[$demo_slug]['external_url'])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Demo download URL is missing', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Download demo files
-            $downloads = $this->ikreate_themes_download_files($this->configFile[$demo_slug]['external_url']);
-
-            if ($downloads) {
-                $this->ajax_response['complete_message'] = $this->format_success_message(
-                    esc_html__('Demo files downloaded successfully', 'ikreate-demo-importer')
+            if ( ! empty( $demo['external_url'] ) ) {
+                // Demo package (ZIP) format.
+                $downloaded = $this->ikreate_themes_download_files( $demo['external_url'] );
+            } elseif ( ! empty( $demo ) ) {
+                // Separate file URLs (content, widgets, customizer, Redux).
+                $result     = $this->ikreate_themes_download_demo_files( $request['demo'], $demo );
+                $downloaded = ! is_wp_error( $result );
+                if ( is_wp_error( $result ) ) {
+                    $error = $result->get_error_message();
+                }
+            } else {
+                wp_send_json_error(
+                    array(
+                        'message' => $this->format_error_message( __( 'Demo download URL is missing', 'ikreate-demo-importer' ) ),
+                    ),
+                    400
                 );
-                $this->ajax_response['next_step'] = 'ikreate_themes_import_xml';
+            }
+
+            if ( $downloaded ) {
+                $this->ajax_response['complete_message']  = $this->format_success_message(
+                    __( 'Demo files downloaded successfully', 'ikreate-demo-importer' )
+                );
+                $this->ajax_response['next_step']         = 'ikreate_themes_import_xml';
                 $this->ajax_response['next_step_message'] = $this->format_processing_message(
-                    esc_html__('Importing posts, pages and media files (This may take several minutes)...', 'ikreate-demo-importer')
+                    __( 'Importing posts, pages and media files (This may take several minutes)...', 'ikreate-demo-importer' )
                 );
             } else {
-                $this->ajax_response['error'] = true;
-                $this->ajax_response['error_message'] = $this->format_error_message(
-                    esc_html__('Demo import process failed. Demo files cannot be downloaded', 'ikreate-demo-importer')
+                $message = __( 'Demo import process failed. Demo files cannot be downloaded', 'ikreate-demo-importer' );
+                if ( '' !== $error ) {
+                    $message .= ': ' . $error;
+                }
+                $this->ajax_response['error']         = true;
+                $this->ajax_response['error_message'] = $this->format_error_message( $message );
+            }
+
+            $this->ajax_response['demo']          = $request['demo'];
+            $this->ajax_response['excludeImages'] = $request['exclude_images'];
+            $this->ikreate_themes_send_ajax_response();
+        }
+
+        /**
+         * Download the separate demo files (content.xml, widgets, customizer, Redux)
+         * into uploads/demo-pack/{slug}/ and check that each one is valid.
+         *
+         * @param string $slug Demo slug.
+         * @param array  $demo Normalized demo config.
+         * @return true|WP_Error
+         */
+        private function ikreate_themes_download_demo_files( $slug, $demo ) {
+
+            if ( ! $this->ikreate_themes_prepare_pack_dir( $slug ) ) {
+                return new WP_Error( 'ikreate_demo_dir', __( 'The upload folder could not be created.', 'ikreate-demo-importer' ) );
+            }
+
+            $dir  = $this->ikreate_themes_demo_upload_dir( $slug );
+            $jobs = array(
+                array( $demo['files']['content'], 'content.xml', 'content_xml', __( 'Content file', 'ikreate-demo-importer' ) ),
+                array( $demo['files']['widget'], 'widget.wie', 'widget_wie', __( 'Widgets file', 'ikreate-demo-importer' ) ),
+                array( $demo['files']['customizer'], 'customizer.dat', 'customizer_dat', __( 'Customizer file', 'ikreate-demo-importer' ) ),
+            );
+            foreach ( $demo['redux'] as $index => $entry ) {
+                $jobs[] = array( $entry['file_url'], 'redux-' . (int) $index . '.json', 'redux', __( 'Redux file', 'ikreate-demo-importer' ) );
+            }
+
+            foreach ( $jobs as $job ) {
+                if ( '' === $job[0] ) {
+                    continue;
+                }
+                $result = $this->ikreate_themes_download_one_file( $job[0], $dir . '/' . $job[1], $job[2], $job[3] );
+                if ( is_wp_error( $result ) ) {
+                    return $result;
+                }
+            }
+
+            return true;
+        }
+
+        /**
+         * Download one file, validate it and move it into place.
+         *
+         * @param string $url   Remote URL (HTTPS).
+         * @param string $dest  Destination path.
+         * @param string $field Validation type: content_xml, widget_wie, customizer_dat or redux.
+         * @param string $label Label used in error messages.
+         * @return true|WP_Error
+         */
+        private function ikreate_themes_download_one_file( $url, $dest, $field, $label ) {
+
+            /**
+             * Filters the URL schemes allowed for demo files. HTTPS only by default.
+             *
+             * @param string[] $schemes Allowed schemes.
+             */
+            $schemes = (array) apply_filters( 'ikdi_allowed_url_schemes', array( 'https' ) );
+            $scheme  = wp_parse_url( $url, PHP_URL_SCHEME );
+
+            if ( ! wp_http_validate_url( $url ) || ! in_array( $scheme, $schemes, true ) ) {
+                return new WP_Error(
+                    'ikreate_demo_bad_url',
+                    sprintf(
+                        /* translators: %s: File label. */
+                        __( '%s must use a valid HTTPS address.', 'ikreate-demo-importer' ),
+                        $label
+                    )
                 );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['excludeImages'] = $exclude_images;
-            $this->ikreate_themes_send_ajax_response();
+            $tmp = download_url( $url, 300 );
+            if ( is_wp_error( $tmp ) ) {
+                return new WP_Error(
+                    'ikreate_demo_download_failed',
+                    sprintf(
+                        /* translators: %s: File label. */
+                        __( '%s could not be downloaded.', 'ikreate-demo-importer' ),
+                        $label
+                    )
+                );
+            }
+
+            $valid = Ikreate_Demo_Manual_Importer::validate_downloaded( $field, $tmp, $label );
+            if ( is_wp_error( $valid ) ) {
+                wp_delete_file( $tmp );
+                return $valid;
+            }
+
+            global $wp_filesystem;
+            if ( ! $wp_filesystem || ! $wp_filesystem->move( $tmp, $dest, true ) ) {
+                wp_delete_file( $tmp );
+                return new WP_Error(
+                    'ikreate_demo_move_failed',
+                    sprintf(
+                        /* translators: %s: File label. */
+                        __( '%s could not be saved on the server.', 'ikreate-demo-importer' ),
+                        $label
+                    )
+                );
+            }
+
+            return true;
         }
         
         /**
          * Import XML content on AJAX call
          */
-        function ikreate_themes_import_xml() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_import_xml() {
 
-            // Verify nonce for security
-            check_ajax_referer('demo-importer-ajax', 'security');
-            
-            // Get and sanitize input parameters
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            $exclude_images = isset($_POST['excludeImages']) ? sanitize_text_field(wp_unslash($_POST['excludeImages'])) : '';
+            $request = $this->ikreate_themes_ajax_guard();
 
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
+            // Import XML content.
+            $xml_filepath = $this->ikreate_themes_demo_upload_dir( $request['demo'] ) . '/content.xml';
 
-            // Import XML content
-            $xml_filepath = $this->ikreate_themes_demo_upload_dir($demo_slug) . '/content.xml';
-            
-            if (file_exists($xml_filepath)) {
-                $this->ikreate_themes_import_demo_content($xml_filepath, $exclude_images);
-                $this->ajax_response['complete_message'] = $this->format_success_message(
-                    esc_html__('All content imported successfully', 'ikreate-demo-importer')
+            if ( file_exists( $xml_filepath ) ) {
+
+                // SVG uploads are only allowed while the demo media is imported.
+                add_filter( 'upload_mimes', array( $this, 'ikreate_themes_add_svg_mime_type' ) );
+                $this->ikreate_themes_import_demo_content( $xml_filepath, $request['demo'], $request['exclude_images'] );
+                remove_filter( 'upload_mimes', array( $this, 'ikreate_themes_add_svg_mime_type' ) );
+
+                $this->ajax_response['complete_message']  = $this->format_success_message(
+                    __( 'All content imported successfully', 'ikreate-demo-importer' )
                 );
-                $this->ajax_response['next_step'] = 'ikreate_themes_customizer_import';
+                $this->ajax_response['next_step']         = 'ikreate_themes_customizer_import';
                 $this->ajax_response['next_step_message'] = $this->format_processing_message(
-                    esc_html__('Importing customizer settings...', 'ikreate-demo-importer')
+                    __( 'Importing customizer settings...', 'ikreate-demo-importer' )
+                );
+            } elseif ( $request['is_manual'] ) {
+                // Manual import without a content file: continue with the next step.
+                $this->ajax_response['complete_message']  = $this->format_info_message(
+                    __( 'No content file uploaded - skipping content import', 'ikreate-demo-importer' )
+                );
+                $this->ajax_response['next_step']         = 'ikreate_themes_customizer_import';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message(
+                    __( 'Importing customizer settings...', 'ikreate-demo-importer' )
                 );
             } else {
-                $this->ajax_response['error'] = true;
+                $this->ajax_response['error']         = true;
                 $this->ajax_response['error_message'] = $this->format_error_message(
-                    esc_html__('Demo import process failed. No content file found', 'ikreate-demo-importer')
+                    __( 'Demo import process failed. No content file found', 'ikreate-demo-importer' )
                 );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['excludeImages'] = $exclude_images;
+            $this->ajax_response['demo']          = $request['demo'];
+            $this->ajax_response['excludeImages'] = $request['exclude_images'];
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Import customizer settings on AJAX call
          */
-        function ikreate_themes_customizer_import() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_customizer_import() {
 
-            // Verify nonce for security
-            check_ajax_referer('demo-importer-ajax', 'security');
+            $request = $this->ikreate_themes_ajax_guard();
 
-            // Get and sanitize input parameters
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            $exclude_images = isset($_POST['excludeImages']) ? sanitize_text_field(wp_unslash($_POST['excludeImages'])) : '';
+            // Get customizer file path.
+            $customizer_filepath = $this->ikreate_themes_demo_upload_dir( $request['demo'] ) . '/customizer.dat';
 
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Get customizer file path
-            $customizer_filepath = $this->ikreate_themes_demo_upload_dir($demo_slug) . '/customizer.dat';
-
-            if (file_exists($customizer_filepath)) {
-                // Import customizer settings (suppress output)
+            if ( file_exists( $customizer_filepath ) ) {
+                // Import customizer settings (suppress output).
                 ob_start();
-                Ikreate_Demo_Customizer_Importer::ikreate_demo_import($customizer_filepath, $exclude_images);
+                Ikreate_Demo_Customizer_Importer::ikreate_demo_import( $customizer_filepath, $request['exclude_images'] );
                 ob_end_clean();
-                
+
                 $this->ajax_response['complete_message'] = $this->format_success_message(
-                    esc_html__('Customizer settings imported successfully', 'ikreate-demo-importer')
+                    __( 'Customizer settings imported successfully', 'ikreate-demo-importer' )
                 );
             } else {
                 $this->ajax_response['complete_message'] = $this->format_info_message(
-                    esc_html__('No customizer settings found to import', 'ikreate-demo-importer')
+                    __( 'No customizer settings found to import', 'ikreate-demo-importer' )
                 );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = 'ikreate_themes_menu_import';
+            $this->ajax_response['demo']              = $request['demo'];
+            $this->ajax_response['next_step']         = 'ikreate_themes_menu_import';
             $this->ajax_response['next_step_message'] = $this->format_processing_message(
-                esc_html__('Configuring navigation menus...', 'ikreate-demo-importer')
+                __( 'Configuring navigation menus...', 'ikreate-demo-importer' )
             );
-            
+
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Import menu settings on AJAX call
          */
-        function ikreate_themes_menu_import() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_menu_import() {
 
-            check_ajax_referer('demo-importer-ajax', 'security');
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            
-            // Validate demo slug
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-            
-            $menu_array = isset($this->configFile[$demo_slug]['menuArray']) ? $this->configFile[$demo_slug]['menuArray'] : '';
+            $request = $this->ikreate_themes_ajax_guard();
+            $missing = array();
 
-            // Set menu
-            if ($menu_array) {
-                $this->ikreate_themes_setMenu($menu_array);
-                $this->ajax_response['complete_message'] = $this->format_success_message(esc_html__('Navigation menus configured successfully', 'ikreate-demo-importer'));
+            if ( $request['is_manual'] ) {
+                // Menus chosen by the user on the Manual Import. Menus that do not exist are not created.
+                $manual_settings = Ikreate_Demo_Manual_Importer::get_settings();
+                $menu_array      = $manual_settings['menus'];
+                $create_missing  = false;
             } else {
-                $this->ajax_response['complete_message'] = $this->format_info_message(esc_html__('No menu configuration found', 'ikreate-demo-importer'));
+                $config         = isset( $this->configFile[ $request['demo'] ] ) ? $this->configFile[ $request['demo'] ] : array();
+                $menu_array     = ! empty( $config['menu_array'] ) ? $config['menu_array'] : array();
+                $create_missing = true;
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = 'ikreate_themes_importing_widget';
-            $this->ajax_response['next_step_message'] = $this->format_processing_message(esc_html__('Importing widgets and sidebars...', 'ikreate-demo-importer'));
+            if ( ! empty( $menu_array ) && is_array( $menu_array ) ) {
+                $missing = $this->ikreate_themes_setMenu( $menu_array, $create_missing );
+                $this->ajax_response['complete_message'] = $this->format_success_message( __( 'Navigation menus configured successfully', 'ikreate-demo-importer' ) );
+            } else {
+                $this->ajax_response['complete_message'] = $this->format_info_message( __( 'No menu configuration found', 'ikreate-demo-importer' ) );
+            }
+
+            if ( ! empty( $missing ) ) {
+                $this->ajax_response['complete_message'] .= $this->format_warning_message(
+                    sprintf(
+                        /* translators: %s: Comma separated menu names. */
+                        __( 'These menus were not found in your content file and were not assigned: %s', 'ikreate-demo-importer' ),
+                        implode( ', ', $missing )
+                    )
+                );
+            }
+
+            $this->ajax_response['demo']              = $request['demo'];
+            $this->ajax_response['next_step']         = 'ikreate_themes_importing_widget';
+            $this->ajax_response['next_step_message'] = $this->format_processing_message( __( 'Importing widgets and sidebars...', 'ikreate-demo-importer' ) );
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * Import widgets on AJAX call
          */
-        function ikreate_themes_importing_widget() {
-            
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+        public function ikreate_themes_importing_widget() {
 
-            check_ajax_referer('demo-importer-ajax', 'security');
+            $request = $this->ikreate_themes_ajax_guard();
 
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            
-            // Validate demo slug
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
+            $widget_filepath = $this->ikreate_themes_demo_upload_dir( $request['demo'] ) . '/widget.wie';
 
-            $widget_filepath = $this->ikreate_themes_demo_upload_dir($demo_slug) . '/widget.wie';
-
-            if (file_exists($widget_filepath)) {
+            if ( file_exists( $widget_filepath ) ) {
                 ob_start();
-                Ikreate_Demo_Widget_Importer::Ikreate_Demo_import($widget_filepath);
+                Ikreate_Demo_Widget_Importer::Ikreate_Demo_import( $widget_filepath );
                 ob_end_clean();
-                $this->ajax_response['complete_message'] = $this->format_success_message(esc_html__('Widgets imported successfully', 'ikreate-demo-importer'));
+                $this->ajax_response['complete_message'] = $this->format_success_message( __( 'Widgets imported successfully', 'ikreate-demo-importer' ) );
             } else {
-                $this->ajax_response['complete_message'] = $this->format_info_message(esc_html__('No widgets found to import', 'ikreate-demo-importer'));
+                $this->ajax_response['complete_message'] = $this->format_info_message( __( 'No widgets found to import', 'ikreate-demo-importer' ) );
             }
 
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = 'ikreate_themes_finalize_elementor';
-            $this->ajax_response['next_step_message'] = $this->format_processing_message(esc_html__('Finalizing Elementor Kit and regenerating styles...', 'ikreate-demo-importer'));
+            $this->ajax_response['demo'] = $request['demo'];
+
+            if ( ! $request['is_manual'] && ! empty( $this->configFile[ $request['demo'] ]['redux'] ) ) {
+                $this->ajax_response['next_step']         = 'ikreate_themes_import_redux';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message( __( 'Importing theme options...', 'ikreate-demo-importer' ) );
+            } else {
+                $this->ajax_response['next_step']         = 'ikreate_themes_finalize_elementor';
+                $this->ajax_response['next_step_message'] = $this->format_processing_message( __( 'Finalizing Elementor Kit and regenerating styles...', 'ikreate-demo-importer' ) );
+            }
+
+            $this->ikreate_themes_send_ajax_response();
+        }
+
+        /**
+         * Import Redux (theme options framework) settings from the downloaded JSON files.
+         */
+        public function ikreate_themes_import_redux() {
+
+            $request = $this->ikreate_themes_ajax_guard();
+            $demo    = $request['is_manual'] ? array() : $this->configFile[ $request['demo'] ];
+            $dir     = $this->ikreate_themes_demo_upload_dir( $request['demo'] );
+            $count   = 0;
+
+            $protected = Ikreate_Demo_Customizer_Importer::ikreate_demo_protected_options();
+
+            if ( ! empty( $demo['redux'] ) ) {
+                foreach ( $demo['redux'] as $index => $entry ) {
+                    $file = $dir . '/redux-' . (int) $index . '.json';
+                    if ( ! file_exists( $file ) || in_array( $entry['option_name'], $protected, true ) ) {
+                        continue;
+                    }
+
+                    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
+                    $data = json_decode( (string) file_get_contents( $file ), true );
+                    if ( is_array( $data ) ) {
+                        // The option name is defined by the theme's demo configuration (Redux option name).
+                        update_option( $entry['option_name'], $data ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+                        ++$count;
+                    }
+                }
+            }
+
+            if ( $count > 0 ) {
+                $this->ajax_response['complete_message'] = $this->format_success_message( __( 'Theme options imported successfully', 'ikreate-demo-importer' ) );
+            } else {
+                $this->ajax_response['complete_message'] = $this->format_info_message( __( 'No theme options found to import', 'ikreate-demo-importer' ) );
+            }
+
+            $this->ajax_response['demo']              = $request['demo'];
+            $this->ajax_response['next_step']         = 'ikreate_themes_finalize_elementor';
+            $this->ajax_response['next_step_message'] = $this->format_processing_message( __( 'Finalizing Elementor Kit and regenerating styles...', 'ikreate-demo-importer' ) );
             $this->ikreate_themes_send_ajax_response();
         }
 
         /**
          * ELEMENTOR KIT RECREATION - Final step after all imports
          */
-        function ikreate_themes_finalize_elementor() {
+        public function ikreate_themes_finalize_elementor() {
 
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
+            $request = $this->ikreate_themes_ajax_guard();
 
-            check_ajax_referer('demo-importer-ajax', 'security');
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            
-            // Validate demo slug
-            if (empty($demo_slug)) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-            
-            if (!did_action('elementor/loaded')) {
-                $this->ajax_response['complete_message'] = $this->format_warning_message(esc_html__('Elementor not installed - skipping Elementor finalization', 'ikreate-demo-importer'));
-                $this->ajax_response['demo'] = $demo_slug;
-                $this->ajax_response['next_step'] = '';
-                $this->ajax_response['next_step_message'] = '';
-                $this->ikreate_themes_send_ajax_response();
-                return;
-            }
-
-            // Step 1: Find and activate the imported kit
-            $kit_id = $this->ikreate_themes_activate_imported_kit($demo_slug);
-            
-            // Step 2: Comprehensive cache clearing
-            $this->ikreate_themes_clear_elementor_cache();
-            
-            // Step 3: Regenerate CSS for all Elementor content
-            $this->ikreate_themes_regenerate_elementor_css();
-            
-            if ($kit_id) {
-                $this->ajax_response['complete_message'] = $this->format_success_message(
-                    sprintf(
-                        /* translators: %d: Elementor Kit ID number */
-                        esc_html__( 'Elementor Kit activated successfully (ID: %d) and all styles regenerated', 'ikreate-demo-importer' ), 
-                        $kit_id
-                    )
-                );
+            if ( ! did_action( 'elementor/loaded' ) ) {
+                $this->ajax_response['complete_message'] = $this->format_warning_message( __( 'Elementor not installed - skipping Elementor finalization', 'ikreate-demo-importer' ) );
             } else {
-                $this->ajax_response['complete_message'] = $this->format_success_message(esc_html__('Elementor styles regenerated successfully', 'ikreate-demo-importer'));
+                // Step 1: Find and activate the imported kit.
+                $kit_id = $this->ikreate_themes_activate_imported_kit( $request['demo'] );
+
+                // Step 2: Clear Elementor caches.
+                $this->ikreate_themes_clear_elementor_cache();
+
+                // Step 3: Regenerate CSS for all Elementor content.
+                $this->ikreate_themes_regenerate_elementor_css();
+
+                if ( $kit_id ) {
+                    $this->ajax_response['complete_message'] = $this->format_success_message(
+                        sprintf(
+                            /* translators: %d: Elementor Kit ID number */
+                            __( 'Elementor Kit activated successfully (ID: %d) and all styles regenerated', 'ikreate-demo-importer' ),
+                            $kit_id
+                        )
+                    );
+                } else {
+                    $this->ajax_response['complete_message'] = $this->format_success_message( __( 'Elementor styles regenerated successfully', 'ikreate-demo-importer' ) );
+                }
             }
-            
-            $this->ajax_response['demo'] = $demo_slug;
-            $this->ajax_response['next_step'] = '';
+
+            // The downloaded or uploaded demo files are no longer needed.
+            $this->ikreate_themes_cleanup_demo_files();
+            Ikreate_Demo_Manual_Importer::clear_settings();
+
+            $this->ajax_response['demo']              = $request['demo'];
+            $this->ajax_response['next_step']         = '';
             $this->ajax_response['next_step_message'] = '';
             $this->ikreate_themes_send_ajax_response();
         }
@@ -930,6 +856,8 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
                 $kit_id = $kits[0]->ID;
                 
                 // Set as active kit
+                // Elementor's own option: it has to be set for the imported kit to become active.
+                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
                 update_option('elementor_active_kit', $kit_id);
                 
                 // Ensure proper meta
@@ -946,42 +874,29 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Comprehensive Elementor cache clearing
          */
-        function ikreate_themes_clear_elementor_cache() {
+        public function ikreate_themes_clear_elementor_cache() {
 
-            if (!did_action('elementor/loaded')) {
+            if ( ! did_action( 'elementor/loaded' ) ) {
                 return;
             }
 
-            // Clear Elementor cache
-            if (method_exists('\Elementor\Plugin', 'instance')) {
+            // Clear Elementor cache.
+            if ( method_exists( '\\Elementor\\Plugin', 'instance' ) ) {
                 $elementor = \Elementor\Plugin::instance();
-                
-                // Clear files cache
-                if (isset($elementor->files_manager)) {
+
+                // Clear files cache.
+                if ( isset( $elementor->files_manager ) ) {
                     $elementor->files_manager->clear_cache();
                 }
-                
-                // Clear Post CSS cache
-                if (class_exists('\Elementor\Posts_CSS_Manager')) {
-                    \Elementor\Posts_CSS_Manager::clear_cache();
-                }
-                
-                // Clear global CSS cache
-                if (method_exists($elementor, 'clear_cache')) {
+
+                // Clear global CSS cache.
+                if ( method_exists( $elementor, 'clear_cache' ) ) {
                     $elementor->clear_cache();
                 }
             }
-            
-            // Clear Elementor transients using WordPress functions
+
+            // Clear Elementor transients.
             $this->ikreate_themes_clear_elementor_transients();
-            
-            // Clear browser cache by updating version
-            if (defined('ELEMENTOR_VERSION')) {
-                update_option('elementor_version', ELEMENTOR_VERSION);
-            }
-            
-            // Regenerate CSS files
-            $this->ikreate_themes_regenerate_elementor_css();
         }
 
         /**
@@ -989,43 +904,18 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
          */
         private function ikreate_themes_clear_elementor_transients() {
             global $wpdb;
-            
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+            // Get all Elementor transients.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Required for transient cleanup.
             $transients = $wpdb->get_col(
-                "SELECT option_name FROM $wpdb->options WHERE option_name LIKE '_transient_elementor_%'"
+                $wpdb->prepare(
+                    "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+                    $wpdb->esc_like( '_transient_elementor_' ) . '%'
+                )
             );
 
             foreach ( $transients as $transient ) {
-                $transient_name = str_replace('_transient_', '', $transient);
-                delete_transient( $transient_name );
-            }
-            
-            // Also clear transients in a more WordPress-friendly way
-            $this->ikreate_themes_clear_transients_by_prefix('elementor');
-        }
-
-        /**
-         * Clear transients by prefix using WordPress caching functions
-         */
-        private function ikreate_themes_clear_transients_by_prefix($prefix) {
-            global $wpdb;
-            
-            // Get all transients with the specified prefix
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Required for transient cleanup
-            $transients = $wpdb->get_col(
-                $wpdb->prepare(
-                    "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-                    '_transient_' . $prefix . '_%',
-                    '_transient_timeout_' . $prefix . '_%'
-                )
-            );
-            
-            foreach ($transients as $transient) {
-                // Extract transient name
-                if (strpos($transient, '_transient_') === 0) {
-                    $transient_name = substr($transient, 11); // Remove '_transient_'
-                    delete_transient($transient_name);
-                }
+                delete_transient( substr( $transient, strlen( '_transient_' ) ) );
             }
         }
 
@@ -1076,25 +966,23 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Reset the database to a clean state
         */
-        function ikreate_themes_database_reset() {
+        public function ikreate_themes_database_reset() {
 
-            global $wpdb;
-            
-            // STEP 1: Delete ALL Elementor Kits first
+            // STEP 1: Delete ALL Elementor Kits first.
             $this->ikreate_themes_delete_all_elementor_kits();
-            
-            // STEP 2: Delete regular content
+
+            // STEP 2: Delete regular content.
             $options = array(
-                'offset' => 0,
-                'orderby' => 'post_date',
-                'order' => 'DESC',
-                'post_type' => 'post',
-                'post_status' => 'publish',
-                'posts_per_page' => 50
+                'offset'         => 0,
+                'orderby'        => 'post_date',
+                'order'          => 'DESC',
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => 50,
             );
-            
-            $statuses = array('publish', 'future', 'draft', 'pending', 'private', 'trash', 'inherit', 'auto-draft', 'scheduled');
-            $types = array(
+
+            $statuses = array( 'publish', 'future', 'draft', 'pending', 'private', 'trash', 'inherit', 'auto-draft', 'scheduled' );
+            $types    = array(
                 'post',
                 'page',
                 'attachment',
@@ -1103,119 +991,104 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
                 'product',
                 'portfolio',
                 'custom_css',
-                'elementor_library'
+                'elementor_library',
             );
-            
-            // Delete posts
-            foreach ($types as $type) {
-                foreach ($statuses as $status) {
-                    $options['post_type'] = $type;
+
+            // Delete posts.
+            foreach ( $types as $type ) {
+                foreach ( $statuses as $status ) {
+                    $options['post_type']   = $type;
                     $options['post_status'] = $status;
-                    $posts = get_posts($options);
-                    $offset = 0;
-                    while (count($posts) > 0 && $offset < 10) {
-                        $offset++;
-                        foreach ($posts as $post) {
-                            if ($type === 'elementor_library') {
-                                // Skip kits as they're already deleted
-                                if (get_post_meta($post->ID, '_elementor_template_type', true) !== 'kit') {
-                                    wp_delete_post($post->ID, true);
+                    $posts                  = get_posts( $options );
+                    $offset                 = 0;
+                    while ( count( $posts ) > 0 && $offset < 10 ) {
+                        ++$offset;
+                        foreach ( $posts as $post ) {
+                            if ( 'elementor_library' === $type ) {
+                                // Skip kits as they're already deleted.
+                                if ( get_post_meta( $post->ID, '_elementor_template_type', true ) !== 'kit' ) {
+                                    wp_delete_post( $post->ID, true );
                                 }
                             } else {
-                                wp_delete_post($post->ID, true);
+                                wp_delete_post( $post->ID, true );
                             }
                         }
-                        $posts = get_posts($options);
+                        $posts = get_posts( $options );
                     }
                 }
             }
-            
-            // Delete categories, tags, etc
-            $taxonomies_array = array('category', 'post_tag', 'portfolio_type', 'nav_menu', 'product_cat', 'elementor_library_category', 'elementor_library_type');
-            foreach ($taxonomies_array as $tax) {
-                if (taxonomy_exists($tax)) {
-                    $cats = get_terms(array(
-                        'taxonomy' => $tax,
-                        'hide_empty' => false,
-                        'fields' => 'ids'
-                    ));
-                    if (!is_wp_error($cats) && !empty($cats)) {
-                        foreach ($cats as $cat) {
-                            wp_delete_term($cat, $tax);
+
+            // Delete categories, tags, etc.
+            $taxonomies_array = array( 'category', 'post_tag', 'portfolio_type', 'nav_menu', 'product_cat', 'elementor_library_category', 'elementor_library_type' );
+            foreach ( $taxonomies_array as $tax ) {
+                if ( taxonomy_exists( $tax ) ) {
+                    $cats = get_terms(
+                        array(
+                            'taxonomy'   => $tax,
+                            'hide_empty' => false,
+                            'fields'     => 'ids',
+                        )
+                    );
+                    if ( ! is_wp_error( $cats ) && ! empty( $cats ) ) {
+                        foreach ( $cats as $cat ) {
+                            wp_delete_term( $cat, $tax );
                         }
                     }
                 }
             }
-            
-            // Delete Widgets
+
+            // Delete widgets.
             global $wp_registered_widget_controls;
-            $widget_controls = $wp_registered_widget_controls;
             $available_widgets = array();
-            foreach ($widget_controls as $widget) {
-                if (!empty($widget['id_base']) && !isset($available_widgets[$widget['id_base']])) {
+            foreach ( $wp_registered_widget_controls as $widget ) {
+                if ( ! empty( $widget['id_base'] ) && ! in_array( $widget['id_base'], $available_widgets, true ) ) {
                     $available_widgets[] = $widget['id_base'];
                 }
             }
-            update_option('sidebars_widgets', array('wp_inactive_widgets' => array()));
-            foreach ($available_widgets as $widget_data) {
-                update_option('widget_' . $widget_data, array());
-            }
-            
-            // Delete Theme mods
-            $theme_slug = get_option('stylesheet');
-            $mods = get_option("theme_mods_$theme_slug");
-            if (false !== $mods) {
-                delete_option("theme_mods_$theme_slug");
+            update_option( 'sidebars_widgets', array( 'wp_inactive_widgets' => array() ) );
+            foreach ( $available_widgets as $widget_base ) {
+                // Core widget option (widget_{id_base}); not a plugin-owned option.
+                update_option( 'widget_' . $widget_base, array() );
             }
 
-            // Delete templates & template parts
-            $wpdb->query("
-                DELETE FROM {$wpdb->posts}
-                WHERE post_type IN ('wp_template', 'wp_template_part')
-            ");
+            // Delete theme mods.
+            $theme_slug = get_option( 'stylesheet' );
+            $mods       = get_option( "theme_mods_$theme_slug" );
+            if ( false !== $mods ) {
+                delete_option( "theme_mods_$theme_slug" );
+            }
 
-            // Delete global styles
-            $wpdb->query("
-                DELETE FROM {$wpdb->posts}
-                WHERE post_type IN ('wp_global_styles', 'wp_global_styles_variations')
-            ");
-
-            // Delete revisions
-            $wpdb->query("
-                DELETE FROM {$wpdb->posts}
-                WHERE post_type IN ('wp_template_revision', 'wp_template_part_revision')
-            ");
-            
-            // Clear "uploads" folder but preserve demo-pack folder
-            $this->ikreate_themes_clear_uploads($this->uploads_dir['basedir']);
-            
-            // Delete ALL Elementor options
-            delete_option('elementor_active_kit');
-            delete_option('elementor_version');
-            delete_option('elementor_tracker_cache');
-            delete_option('elementor_precreate_kit');
-            delete_option('elementor_container_width');
-            delete_option('elementor_scheme_color');
-            delete_option('elementor_custom_colors');
-            delete_option('elementor_scheme_typography');
-            delete_option('elementor_custom_typography');
-            
-            // Clear Elementor transients using WordPress functions
-            $this->ikreate_themes_clear_elementor_transients();
-            
-            // Clear Elementor cache directories
-            if (function_exists('WP_Filesystem')) {
-                WP_Filesystem();
-                global $wp_filesystem;
-                
-                $elementor_cache_dir = WP_CONTENT_DIR . '/uploads/elementor/';
-                if ($wp_filesystem->exists($elementor_cache_dir)) {
-                    $wp_filesystem->rmdir($elementor_cache_dir, true);
+            // Delete block theme templates, template parts and global styles.
+            foreach ( array( 'wp_template', 'wp_template_part', 'wp_global_styles' ) as $block_type ) {
+                $block_posts = get_posts(
+                    array(
+                        'post_type'      => $block_type,
+                        'post_status'    => 'any',
+                        'posts_per_page' => -1,
+                        'fields'         => 'ids',
+                        'no_found_rows'  => true,
+                    )
+                );
+                foreach ( $block_posts as $block_post_id ) {
+                    wp_delete_post( $block_post_id, true );
                 }
             }
-            
-            // Force Elementor to recreate default kit on next load
-            delete_option('_elementor_installed_time');
+
+            // Clear "uploads" folder but preserve demo-pack folder.
+            $this->ikreate_themes_clear_uploads( $this->uploads_dir['basedir'] );
+
+            // Delete Elementor's kit/appearance options (Elementor-owned options).
+            delete_option( 'elementor_active_kit' );
+            delete_option( 'elementor_tracker_cache' );
+            delete_option( 'elementor_precreate_kit' );
+            delete_option( 'elementor_container_width' );
+            delete_option( 'elementor_scheme_color' );
+            delete_option( 'elementor_custom_colors' );
+            delete_option( 'elementor_scheme_typography' );
+            delete_option( 'elementor_custom_typography' );
+
+            // Clear Elementor transients.
+            $this->ikreate_themes_clear_elementor_transients();
         }
 
         /**
@@ -1257,11 +1130,92 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Download demo files from external URL
         */
-        public function ikreate_themes_download_files($external_url) {
+        public function ikreate_themes_download_files( $external_url ) {
 
-            // Make sure we have the dependency.
-            if (!function_exists('WP_Filesystem')) {
-                require_once( ABSPATH . 'wp-admin/includes/file.php' );
+            // Only HTTPS URLs are accepted.
+            $external_url = esc_url_raw( $external_url );
+            if ( '' === $external_url || ! wp_http_validate_url( $external_url ) || 'https' !== wp_parse_url( $external_url, PHP_URL_SCHEME ) ) {
+                return false;
+            }
+
+            if ( ! $this->ikreate_themes_prepare_pack_dir() ) {
+                return false;
+            }
+
+            $demo_dir = $this->ikreate_themes_demo_upload_dir();
+
+            // Download the demo pack to a temporary file (streamed, response code is checked).
+            $demo_pack = download_url( $external_url, 300 );
+            if ( is_wp_error( $demo_pack ) ) {
+                return false;
+            }
+
+            $unzipped = unzip_file( $demo_pack, $demo_dir );
+            wp_delete_file( $demo_pack );
+
+            if ( is_wp_error( $unzipped ) ) {
+                return false;
+            }
+
+            // A demo package only carries data. Anything else (scripts, binaries) is removed.
+            $this->ikreate_themes_prune_package( $demo_dir );
+
+            return true;
+        }
+
+        /**
+         * Delete every file in an extracted demo package that is not demo data.
+         * Only the file types the importer reads are kept.
+         *
+         * @param string $dir Folder the package was extracted to.
+         */
+        private function ikreate_themes_prune_package( $dir ) {
+
+            $allowed = array( 'xml', 'wie', 'json', 'dat' );
+
+            if ( ! is_dir( $dir ) ) {
+                return;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
+                RecursiveIteratorIterator::CHILD_FIRST
+            );
+
+            foreach ( $iterator as $item ) {
+                if ( $item->isLink() ) {
+                    wp_delete_file( $item->getPathname() );
+                    continue;
+                }
+
+                if ( ! $item->isFile() ) {
+                    continue;
+                }
+
+                $extension = strtolower( pathinfo( $item->getFilename(), PATHINFO_EXTENSION ) );
+
+                // Keep the guard files created by ikreate_themes_prepare_pack_dir().
+                if ( in_array( $item->getFilename(), array( 'index.php', '.htaccess' ), true ) && trailingslashit( $item->getPath() ) === trailingslashit( $dir ) ) {
+                    continue;
+                }
+
+                if ( ! in_array( $extension, $allowed, true ) ) {
+                    wp_delete_file( $item->getPathname() );
+                }
+            }
+        }
+
+        /**
+         * Create a clean, protected demo-pack folder (and an optional sub folder).
+         * Anything left from an earlier import is removed first.
+         *
+         * @param string $sub Optional sub folder, e.g. "manual".
+         * @return bool True when the folder is ready.
+         */
+        private function ikreate_themes_prepare_pack_dir( $sub = '' ) {
+
+            if ( ! function_exists( 'WP_Filesystem' ) ) {
+                require_once ABSPATH . 'wp-admin/includes/file.php';
             }
 
             /**
@@ -1269,27 +1223,54 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
              *
              * @var WP_Filesystem_Base $wp_filesystem
              */
-            WP_Filesystem();
             global $wp_filesystem;
-
-            $result = true;
-            if (!($wp_filesystem->exists($this->ikreate_themes_demo_upload_dir()))) {
-                $result = $wp_filesystem->mkdir($this->ikreate_themes_demo_upload_dir());
+            if ( ! WP_Filesystem() || ! $wp_filesystem ) {
+                return false;
             }
 
-            // Abort the request if the local uploads directory couldn't be created.
-            if (!$result) {
+            $demo_dir = $this->ikreate_themes_demo_upload_dir();
+
+            // Start from a clean folder so files from a previous import are never reused.
+            if ( $wp_filesystem->exists( $demo_dir ) ) {
+                $wp_filesystem->delete( $demo_dir, true );
+            }
+
+            // Abort if the local uploads directory couldn't be created.
+            if ( ! $wp_filesystem->mkdir( $demo_dir ) ) {
                 return false;
-            } else {
-                $demo_pack = $this->ikreate_themes_demo_upload_dir() . 'demo-pack.zip';
-                $file = wp_remote_retrieve_body(wp_remote_get($external_url, array(
-                    'timeout' => 60,
-                )));
-                
-                $wp_filesystem->put_contents($demo_pack, $file);
-                unzip_file($demo_pack, $this->ikreate_themes_demo_upload_dir());
-                $wp_filesystem->delete($demo_pack);
-                return true;
+            }
+
+            // Keep the folder from being browsed while the demo files are present.
+            $wp_filesystem->put_contents( $demo_dir . 'index.php', "<?php\n// Silence is golden.\n" );
+            $wp_filesystem->put_contents(
+                $demo_dir . '.htaccess',
+                "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n"
+            );
+
+            if ( '' !== $sub ) {
+                return $wp_filesystem->mkdir( $this->ikreate_themes_demo_upload_dir( $sub ) );
+            }
+
+            return true;
+        }
+
+        /**
+         * Remove the downloaded demo files.
+         */
+        private function ikreate_themes_cleanup_demo_files() {
+
+            if ( ! function_exists( 'WP_Filesystem' ) ) {
+                require_once ABSPATH . 'wp-admin/includes/file.php';
+            }
+
+            global $wp_filesystem;
+            if ( ! WP_Filesystem() || ! $wp_filesystem ) {
+                return;
+            }
+
+            $demo_dir = $this->ikreate_themes_demo_upload_dir();
+            if ( $wp_filesystem->exists( $demo_dir ) ) {
+                $wp_filesystem->delete( $demo_dir, true );
             }
         }
 
@@ -1304,6 +1285,10 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
 
             WP_Filesystem();
             global $wp_filesystem;
+
+            if ( ! $wp_filesystem ) {
+                return false;
+            }
 
             if (!$wp_filesystem->exists($dir)) {
                 return true;
@@ -1343,93 +1328,76 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Import demo XML content
          */
-        function ikreate_themes_import_demo_content($xml_filepath, $excludeImages) {
+        public function ikreate_themes_import_demo_content( $xml_filepath, $demo_slug, $exclude_images ) {
 
-            // Check capabilities first (WordPress best practice)
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('You do not have permission to perform this action', 'ikreate-demo-importer'))
-                ));
-            }
-
-            check_ajax_referer('demo-importer-ajax', 'security');
-
-            // Get and validate demo slug
-            $demo_slug = isset($_POST['demo']) ? sanitize_text_field(wp_unslash($_POST['demo'])) : '';
-            
-            // Validate demo slug exists in config
-            if (empty($demo_slug) || !isset($this->configFile[$demo_slug])) {
-                wp_send_json_error(array(
-                    'message' => $this->format_error_message(esc_html__('Invalid demo selected', 'ikreate-demo-importer'))
-                ));
-            }
-
-            // Define WordPress core constant to load importers
-            if (!defined('WP_LOAD_IMPORTERS')) {
-                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WP core constant
-                define('WP_LOAD_IMPORTERS', true);
-            }
-
-            if (!class_exists('Ikreate_Demo_Import')) {
-                $ikreate_demo_class_wp_importer = IKDI_PATH . "wordpress-importer/wordpress-importer.php";
-                if (file_exists($ikreate_demo_class_wp_importer)) {
-                    require_once $ikreate_demo_class_wp_importer;
+            // Make sure the bundled WXR importer is loaded.
+            if ( ! class_exists( 'Ikreate_Demo_Import' ) ) {
+                $ikreate_demo_importer_file = IKDI_PATH . 'wordpress-importer/wordpress-importer.php';
+                if ( file_exists( $ikreate_demo_importer_file ) ) {
+                    require_once $ikreate_demo_importer_file;
                 }
             }
 
-            // Import demo content from XML
-            if (class_exists('Ikreate_Demo_Import')) {
+            if ( ! class_exists( 'Ikreate_Demo_Import' ) || ! file_exists( $xml_filepath ) ) {
+                return;
+            }
 
-                $excludeImages = $excludeImages === 'true' ? false : true;
-                $home_slug = isset($this->configFile[$demo_slug]['home_slug']) ? $this->configFile[$demo_slug]['home_slug'] : '';
-                $blog_slug = isset($this->configFile[$demo_slug]['blog_slug']) ? $this->configFile[$demo_slug]['blog_slug'] : '';
+            $is_manual = ( Ikreate_Demo_Manual_Importer::SLUG === $demo_slug );
 
-                if (file_exists($xml_filepath)) {
-                    $Ikreate_Demo_Import = new Ikreate_Demo_Import();
-                    $Ikreate_Demo_Import->fetch_attachments = $excludeImages;
+            if ( $is_manual ) {
+                $manual_settings = Ikreate_Demo_Manual_Importer::get_settings();
+                $home_slug       = $manual_settings['home_slug'];
+                $blog_slug       = $manual_settings['blog_slug'];
+            } else {
+                $config    = isset( $this->configFile[ $demo_slug ] ) ? $this->configFile[ $demo_slug ] : array();
+                $home_slug = isset( $config['home_slug'] ) ? $config['home_slug'] : '';
+                $blog_slug = isset( $config['blog_slug'] ) ? $config['blog_slug'] : '';
+            }
 
-                    // Capture the output.
-                    ob_start();
-                    $Ikreate_Demo_Import->import($xml_filepath);
-                    // Clean the output.
-                    ob_end_clean();
+            $importer                    = new Ikreate_Demo_Import();
+            $importer->fetch_attachments = ( 'true' !== $exclude_images );
 
-                    if ($home_slug) {
-                        $page = get_page_by_path($home_slug);
-                        if ($page) {
-                            update_option('show_on_front', 'page');
-                            update_option('page_on_front', $page->ID);
-                        } else {
-                            // Replace deprecated get_page_by_title with WP_Query
-                            $home_pages = get_posts(array(
-                                'post_type' => 'page',
-                                'title' => 'Home',
-                                'post_status' => 'all',
-                                'numberposts' => 1,
-                                'update_post_term_cache' => false,
-                                'update_post_meta_cache' => false,
-                                'orderby' => 'post_date ID',
-                                'order' => 'ASC'
-                            ));
-                            
-                            if (!empty($home_pages)) {
-                                update_option('show_on_front', 'page');
-                                update_option('page_on_front', $home_pages[0]->ID);
-                            }
-                        }
-                    }
+            // Capture and discard the importer output.
+            ob_start();
+            $importer->import( $xml_filepath );
+            ob_end_clean();
 
-                    if ($blog_slug) {
-                        $blog = get_page_by_path($blog_slug);
-                        if ($blog) {
-                            update_option('page_for_posts', $blog->ID);
-                        }
-                    }
+            if ( $home_slug ) {
+                $page = get_page_by_path( $home_slug );
+                if ( $page ) {
+                    update_option( 'show_on_front', 'page' );
+                    update_option( 'page_on_front', $page->ID );
+                } elseif ( ! $is_manual ) {
+                    $home_pages = get_posts(
+                        array(
+                            'post_type'              => 'page',
+                            'title'                  => 'Home',
+                            'post_status'            => 'all',
+                            'numberposts'            => 1,
+                            'update_post_term_cache' => false,
+                            'update_post_meta_cache' => false,
+                            'orderby'                => 'post_date ID',
+                            'order'                  => 'ASC',
+                        )
+                    );
 
-                    if (!$home_slug && !$blog_slug) {
-                        update_option('show_on_front', 'posts');
+                    if ( ! empty( $home_pages ) ) {
+                        update_option( 'show_on_front', 'page' );
+                        update_option( 'page_on_front', $home_pages[0]->ID );
                     }
                 }
+            }
+
+            if ( $blog_slug ) {
+                $blog = get_page_by_path( $blog_slug );
+                if ( $blog ) {
+                    update_option( 'page_for_posts', $blog->ID );
+                }
+            }
+
+            // Manual imports never change the reading settings unless page slugs were entered.
+            if ( ! $is_manual && ! $home_slug && ! $blog_slug ) {
+                update_option( 'show_on_front', 'posts' );
             }
         }
         /**
@@ -1443,21 +1411,26 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Install required plugins
         */
-        function ikreate_themes_install_plugins($slug) {
-            $demo = $this->configFile[$slug];
+        public function ikreate_themes_install_plugins( $demo_slug, $selected = array() ) {
 
-            $plugins = $demo['plugins'];
+            $plugins = ( Ikreate_Demo_Manual_Importer::SLUG === $demo_slug )
+                ? Ikreate_Demo_Config::manual_plugins()
+                : ( isset( $this->configFile[ $demo_slug ]['plugins'] ) ? $this->configFile[ $demo_slug ]['plugins'] : array() );
 
-            foreach ($plugins as $plugin_slug => $plugin) {
-                $name = isset($plugin['name']) ? $plugin['name'] : '';
-                $source = isset($plugin['source']) ? $plugin['source'] : '';
-                $file_path = isset($plugin['file_path']) ? $plugin['file_path'] : '';
-                $location = isset($plugin['location']) ? $plugin['location'] : '';
-                
-                if ($source == 'wordpress') {
-                    $this->ikreate_themes_plugin_installer_callback($file_path, $plugin_slug);
-                } else {
-                    $this->ikreate_themes_plugin_offline_installer_callback($file_path, $location);
+            foreach ( $plugins as $plugin_slug => $plugin ) {
+
+                // Required plugins are always installed; optional ones only when ticked.
+                if ( ! $plugin['required'] && ! in_array( $plugin_slug, (array) $selected, true ) ) {
+                    continue;
+                }
+
+                // Only plugins hosted on WordPress.org are installed automatically.
+                if ( 'wordpress' !== $plugin['source'] ) {
+                    continue;
+                }
+
+                if ( ! $this->ikreate_themes_plugin_installer_callback( $plugin['file_path'], $plugin_slug ) ) {
+                    $this->plugin_failed[] = $plugin['name'];
                 }
             }
         }
@@ -1466,78 +1439,49 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Install plugin from WordPress repository
          */
-        public function ikreate_themes_plugin_installer_callback($path, $slug) {
+        public function ikreate_themes_plugin_installer_callback( $path, $slug ) {
 
-            $plugin_status = $this->ikreate_themes_plugin_status($path);
+            $plugin_status = $this->ikreate_themes_plugin_status( $path );
 
-            if ($plugin_status == 'install') {
+            if ( 'active' === $plugin_status ) {
+                return true;
+            }
 
-                // Include required libs for installation
+            if ( 'install' === $plugin_status ) {
+
+                if ( ! current_user_can( 'install_plugins' ) ) {
+                    return false;
+                }
+
+                // Include required libs for installation.
                 require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
                 require_once ABSPATH . 'wp-admin/includes/class-wp-ajax-upgrader-skin.php';
                 require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 
-                // Get Plugin Info
-                $api = $this->ikreate_themes_call_plugin_api($slug);
-                $skin = new WP_Ajax_Upgrader_Skin();
-                $upgrader = new Plugin_Upgrader($skin);
-                $upgrader->install($api->download_link);
-
-                $this->ikreate_themes_activate_plugin($path);
-
-                $this->plugin_install_count++;
-
-            } elseif ($plugin_status == 'inactive') {
-
-                $this->ikreate_themes_activate_plugin($path);
-                $this->plugin_install_count++;
-            }
-        }
-
-
-        /**
-         * Install plugin from external URL
-         */
-        public function ikreate_themes_plugin_offline_installer_callback($path, $external_url) {
-            
-            $plugin_status = $this->ikreate_themes_plugin_status($path);
-            
-            if ($plugin_status == 'install') {
-
-                // Make sure we have the dependency.
-                if (!function_exists('WP_Filesystem')) {
-                    require_once( ABSPATH . 'wp-admin/includes/file.php' );
+                // Get plugin info from WordPress.org.
+                $api = $this->ikreate_themes_call_plugin_api( $slug );
+                if ( is_wp_error( $api ) || empty( $api->download_link ) ) {
+                    return false;
                 }
 
-                /**
-                 * Initialize WordPress' file system handler.
-                 *
-                 * @var WP_Filesystem_Base $wp_filesystem
-                 */
-                WP_Filesystem();
-                global $wp_filesystem;
-                $plugin = $this->ikreate_themes_demo_upload_dir() . 'plugin.zip';
+                $skin     = new WP_Ajax_Upgrader_Skin();
+                $upgrader = new Plugin_Upgrader( $skin );
+                $result   = $upgrader->install( $api->download_link );
 
-                $file = wp_remote_retrieve_body(wp_remote_get($external_url, array(
-                    'timeout' => 60,
-                )));
-                $wp_filesystem->mkdir($this->ikreate_themes_demo_upload_dir());
-                $wp_filesystem->put_contents($plugin, $file);
-                
-                unzip_file($plugin, WP_PLUGIN_DIR);
-
-                $plugin_file = WP_PLUGIN_DIR . '/' . esc_html($path);
-                if (file_exists($plugin_file)) {
-                    $this->ikreate_themes_activate_plugin($path);
-                    $this->plugin_install_count++;
+                if ( ! $result || is_wp_error( $result ) ) {
+                    return false;
                 }
-                $wp_filesystem->delete($plugin);
-
-            } elseif ($plugin_status == 'inactive') {
-                $this->ikreate_themes_activate_plugin($path);
-                $this->plugin_install_count++;
             }
+
+            // Plugin is now installed (or was inactive): activate it.
+            if ( $this->ikreate_themes_activate_plugin( $path ) ) {
+                ++$this->plugin_install_count;
+                return true;
+            }
+
+            return false;
         }
+
 
         /**
          * Plugin API call
@@ -1573,24 +1517,26 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Activate plugin
          */
-        public function ikreate_themes_activate_plugin($file_path) {
-            if ($file_path) {
-                $activate = activate_plugin($file_path, '', false, true);
+        public function ikreate_themes_activate_plugin( $file_path ) {
+
+            if ( ! $file_path || 0 !== validate_file( $file_path ) || ! current_user_can( 'activate_plugins' ) ) {
+                return false;
             }
+
+            if ( ! function_exists( 'activate_plugin' ) ) {
+                require_once ABSPATH . 'wp-admin/includes/plugin.php';
+            }
+
+            $activate = activate_plugin( $file_path, '', false, true );
+
+            return ! is_wp_error( $activate );
         }
 
         /**
          * Check plugin status
          */
-        public function ikreate_themes_plugin_status($file_path) {
-            $status = 'install';
-            $plugin_path = WP_PLUGIN_DIR . '/' . $file_path;
-            
-            if (file_exists($plugin_path)) {
-                $status = is_plugin_active($file_path) ? 'active' : 'inactive';
-            }
-            
-            return $status;
+        public function ikreate_themes_plugin_status( $file_path ) {
+            return Ikreate_Demo_Plugin_Importer::ikreate_themes_plugin_active_status( $file_path );
         }
 
         /**
@@ -1625,68 +1571,106 @@ if (!class_exists('IKREATEDEMOIMPORT')) {
         /**
          * Set the menu on theme location
          */
-        function ikreate_themes_setMenu($menuArray) {
+        function ikreate_themes_setMenu( $menuArray, $create_missing = true ) {
 
-            if (!$menuArray || !is_array($menuArray)) {
-                return;
+            $missing = array();
+
+            if ( ! $menuArray || ! is_array( $menuArray ) ) {
+                return $missing;
             }
-            
-            $locations = get_theme_mod('nav_menu_locations');
-            
-            // Initialize locations as an array if it's not already
-            if (!is_array($locations)) {
+
+            $locations = get_theme_mod( 'nav_menu_locations' );
+
+            // Initialize locations as an array if it's not already.
+            if ( ! is_array( $locations ) ) {
                 $locations = array();
             }
-            
-            foreach ($menuArray as $menuId => $menuname) {
-                $menu_exists = wp_get_nav_menu_object($menuname);
-                
-                if (!$menu_exists) {
-                    $term_id_of_menu = wp_create_nav_menu($menuname);
-                    
-                    // Check if menu creation was successful
-                    if (is_wp_error($term_id_of_menu)) {
-                        continue; // Skip this menu if creation failed
+
+            foreach ( $menuArray as $menuId => $menuname ) {
+                $menu_exists = wp_get_nav_menu_object( $menuname );
+
+                if ( ! $menu_exists ) {
+                    if ( ! $create_missing ) {
+                        $missing[] = $menuname;
+                        continue;
+                    }
+
+                    $term_id_of_menu = wp_create_nav_menu( $menuname );
+
+                    // Skip this menu if creation failed.
+                    if ( is_wp_error( $term_id_of_menu ) ) {
+                        continue;
                     }
                 } else {
                     $term_id_of_menu = $menu_exists->term_id;
                 }
-                
-                $locations[$menuId] = $term_id_of_menu;
+
+                $locations[ $menuId ] = $term_id_of_menu;
             }
-            
-            set_theme_mod('nav_menu_locations', $locations);
+
+            set_theme_mod( 'nav_menu_locations', $locations );
+
+            return $missing;
         }
         
         /**
          * Register necessary backend js
          */
-        function ikreate_themes_admin_enqueue_backend_scripts() {
+        public function ikreate_themes_admin_enqueue_backend_scripts( $hook_suffix ) {
+
+            // Only load assets on the demo importer page.
+            if ( empty( $this->page_hook ) || $hook_suffix !== $this->page_hook ) {
+                return;
+            }
+
             $data = array(
-                'nonce' => wp_create_nonce('demo-importer-ajax'),
-                'prepare_importing' => $this->format_processing_message(esc_html__('Preparing to import demo...', 'ikreate-demo-importer')),
-                'reset_database' => $this->format_processing_message(esc_html__('Resetting database...', 'ikreate-demo-importer')),
-                'no_reset_database' => $this->format_info_message(esc_html__('Database was not reset', 'ikreate-demo-importer')),
-                'import_error' => '<div>' . 
-                    $this->format_error_message(esc_html__('There was an error importing the demo. Please try again.', 'ikreate-demo-importer')) . 
-                    '<p style="margin-top: 15px;"><a class="button button-primary" href="">Refresh Page</a></p></div>',
-                'import_success' => '<div>' . 
-                    '<h2 style="margin-top: 20px;">' . esc_html__('Import Completed Successfully!', 'ikreate-demo-importer') . '</h2>' . 
-                    '<p style="font-size: 16px; margin: 15px 0;">' . esc_html__('Your demo has been imported successfully. Your website is ready!', 'ikreate-demo-importer') . '</p>' . 
-                    '<p style="margin-top: 20px;">' .
-                    '<a class="button button-primary" target="_blank" href="' . esc_url(home_url('/')) . '" style="margin-right: 10px;">'. esc_html__('View Website', 'ikreate-demo-importer') .'</a>' .
-                    '<a class="button" href="">'. esc_html__('Import Another Demo', 'ikreate-demo-importer') .'</a>' .
-                    '</p></div>'
+                'nonce'            => wp_create_nonce( 'demo-importer-ajax' ),
+                'home_url'         => esc_url_raw( home_url( '/' ) ),
+                'max_upload_bytes' => (int) wp_max_upload_size(),
+                'max_upload_label' => size_format( wp_max_upload_size() ),
+                'i18n'             => array(
+                    'confirm_reset'    => __( 'Are you sure you want to reset your website? All posts, pages, media and settings will be deleted. This action cannot be undone.', 'ikreate-demo-importer' ),
+                    'import_title'     => __( 'Importing your demo', 'ikreate-demo-importer' ),
+                    'done_title'       => __( 'Import completed successfully!', 'ikreate-demo-importer' ),
+                    'done_text'        => __( 'Your demo has been imported. Your website is ready.', 'ikreate-demo-importer' ),
+                    'error_title'      => __( 'The import could not be completed', 'ikreate-demo-importer' ),
+                    'view_site'        => __( 'View website', 'ikreate-demo-importer' ),
+                    'import_another'   => __( 'Import another demo', 'ikreate-demo-importer' ),
+                    'try_again'        => __( 'Try again', 'ikreate-demo-importer' ),
+                    'next'             => __( 'Next', 'ikreate-demo-importer' ),
+                    'back'             => __( 'Back', 'ikreate-demo-importer' ),
+                    'back_to_demos'    => __( 'Back to demos', 'ikreate-demo-importer' ),
+                    'preparing'        => __( 'Preparing to import...', 'ikreate-demo-importer' ),
+                    'uploading'        => __( 'Uploading and checking your files...', 'ikreate-demo-importer' ),
+                    'config_error'     => __( 'Configuration error. Please refresh the page and try again.', 'ikreate-demo-importer' ),
+                    'request_failed'   => __( 'Request failed: ', 'ikreate-demo-importer' ),
+                    'network_error'    => __( 'Network error or request timeout.', 'ikreate-demo-importer' ),
+                    'forbidden_error'  => __( 'Access forbidden. Please check your permissions.', 'ikreate-demo-importer' ),
+                    'server_error'     => __( 'Server error. Please try again later.', 'ikreate-demo-importer' ),
+                    'unknown_error'    => __( 'Unknown error occurred.', 'ikreate-demo-importer' ),
+                    'no_files'         => __( 'Please choose at least one file to import.', 'ikreate-demo-importer' ),
+                    'bad_ext'          => __( 'has the wrong file type. Expected:', 'ikreate-demo-importer' ),
+                    'too_large'        => __( 'is larger than the maximum upload size of this server:', 'ikreate-demo-importer' ),
+                    'remove_file'      => __( 'Remove file', 'ikreate-demo-importer' ),
+                    'menus_found'      => __( 'Menus found in your content file:', 'ikreate-demo-importer' ),
+                ),
             );
-            wp_enqueue_script('isotope-pkgd', IKDI_ASSETS_URL . 'isotope.pkgd.js', array('jquery'), IKDI_VERSION, true);
-            wp_enqueue_script('ikreate-theme-demo-ajax', IKDI_ASSETS_URL . 'demo-importer-ajax.js', array('jquery', 'imagesloaded'), IKDI_VERSION, true);
-            wp_localize_script('ikreate-theme-demo-ajax', 'ikreate_ajax_data', $data);
-            wp_enqueue_style('ikreate-theme-demo-style', IKDI_ASSETS_URL . 'demo-importer-style.css', array(), IKDI_VERSION);
+
+            wp_enqueue_script( 'ikreate-theme-demo-ajax', IKDI_ASSETS_URL . 'demo-importer-ajax.js', array( 'jquery' ), IKDI_VERSION, true );
+            wp_localize_script( 'ikreate-theme-demo-ajax', 'ikreate_ajax_data', $data );
+            wp_enqueue_style( 'ikreate-theme-demo-style', IKDI_ASSETS_URL . 'demo-importer-style.css', array( 'dashicons' ), IKDI_VERSION );
         }
     }
 }
 
+/**
+ * Boot the plugin (admin and admin-ajax requests only).
+ */
 function Ikreate_Demo_Importer() {
-    new IKREATEDEMOIMPORT;
+    if ( ! is_admin() ) {
+        return;
+    }
+    new IKREATEDEMOIMPORT();
 }
-add_action('after_setup_theme', 'Ikreate_Demo_Importer');
+// Priority 20 so themes can hook the "ikdi_demo_data_config" filter on after_setup_theme first.
+add_action( 'after_setup_theme', 'Ikreate_Demo_Importer', 20 );

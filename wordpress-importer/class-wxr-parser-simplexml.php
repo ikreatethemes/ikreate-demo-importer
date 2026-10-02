@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * WXR Parser that makes use of the SimpleXML PHP extension.
  */
@@ -19,15 +23,11 @@ class Ikreate_Demo_Parser_SimpleXML {
 
 		$internal_errors = libxml_use_internal_errors( true );
 
-		$dom       = new DOMDocument();
-		$old_value = null;
-		if ( function_exists( 'libxml_disable_entity_loader' ) && PHP_VERSION_ID < 80000 ) {
-			$old_value = libxml_disable_entity_loader( true );
-		}
-		$success = $dom->loadXML( file_get_contents( $file ) );
-		if ( ! is_null( $old_value ) ) {
-			libxml_disable_entity_loader( $old_value );
-		}
+		$dom = new DOMDocument();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
+		$contents = file_get_contents( $file );
+		// LIBXML_NONET prevents network access while parsing. Entity loading is disabled by default in modern libxml/PHP.
+		$success = $dom->loadXML( $contents, LIBXML_NONET );
 
 		if ( ! $success || isset( $dom->doctype ) ) {
 			return new WP_Error( 'SimpleXML_parse_error', __( 'There was an error when reading this WXR file', 'ikreate-demo-importer' ), libxml_get_errors() );

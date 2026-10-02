@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Widget_Importer Class.
  *
@@ -38,6 +42,7 @@ class Ikreate_Demo_Widget_Importer {
             return self::$Ikreate_Demo_import_status;
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
         $data = json_decode(file_get_contents($widget_file));
         
         // Have valid data?
@@ -162,6 +167,8 @@ class Ikreate_Demo_Widget_Importer {
                     }
 
                     // Update option with new widget
+                    // Core widget option (widget_{id_base}); not a plugin-owned option.
+                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
                     $update_result = update_option('widget_' . $id_base, $single_widget_instances);
                     
                     if (!$update_result) {
@@ -285,6 +292,7 @@ class Ikreate_Demo_Widget_Importer {
             return new WP_Error('file_not_found', __('Widget file not found.', 'ikreate-demo-importer'));
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a local file, not a remote URL.
         $content = file_get_contents($file_path);
         $data = json_decode($content, true);
 

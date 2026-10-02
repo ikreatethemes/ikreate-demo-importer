@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * WordPress importer class.
  */
@@ -49,7 +53,8 @@ class Ikreate_Demo_Import extends WP_Importer {
 	public function dispatch() {
 		$this->header();
 
-		$step = empty( $_GET['step'] ) ? 0 : (int) $_GET['step'];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Step routing only; nonces are verified in each step below.
+		$step = empty( $_GET['step'] ) ? 0 : absint( $_GET['step'] );
 		switch ( $step ) {
 			case 0:
 				$this->greet();
@@ -63,7 +68,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 			case 2:
 				check_admin_referer( 'import-wordpress' );
 				$this->fetch_attachments = ( ! empty( $_POST['fetch_attachments'] ) && $this->allow_fetch_attachments() );
-				$this->id                = ! empty( $_POST['import_id'] ) ? (int) $_POST['import_id'] : 0;
+				$this->id                = ! empty( $_POST['import_id'] ) ? absint( $_POST['import_id'] ) : 0;
 				if ( ! $this->id ) {
 					wp_die( esc_html__( 'Invalid import ID.', 'ikreate-demo-importer' ) );
 				}
@@ -71,7 +76,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 				if ( $file ) {
 					// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 					@set_time_limit( 0 );
-					$rewrite_urls = ! empty( $_POST['rewrite_urls'] ) && '1' === $_POST['rewrite_urls'];
+					$rewrite_urls = ! empty( $_POST['rewrite_urls'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['rewrite_urls'] ) );
 					$this->import( $file, array( 'rewrite_urls' => $rewrite_urls ) );
 				} else {
 					wp_die( esc_html__( 'Invalid file.', 'ikreate-demo-importer' ) );
@@ -435,14 +440,23 @@ class Ikreate_Demo_Import extends WP_Importer {
 
 		$create_users = $this->allow_create_users();
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-		foreach ( (array) $_POST['imported_authors'] as $i => $old_login ) {
+		// Sanitize all submitted author data up-front (nonce verified above).
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above via check_ajax_referer().
+		$imported_authors = array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['imported_authors'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above via check_ajax_referer().
+		$user_map = isset( $_POST['user_map'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['user_map'] ) ) : array();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above via check_ajax_referer().
+		$user_new = isset( $_POST['user_new'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['user_new'] ) ) : array();
+
+		foreach ( $imported_authors as $i => $old_login ) {
+			$author_display_name = isset( $this->authors[ $old_login ]['author_display_name'] ) ? sanitize_text_field( $this->authors[ $old_login ]['author_display_name'] ) : $old_login;
+
 			// Multisite adds strtolower to sanitize_user. Need to sanitize here to stop breakage in process_posts.
 			$santized_old_login = sanitize_user( $old_login, true );
 			$old_id             = isset( $this->authors[ $old_login ]['author_id'] ) ? intval( $this->authors[ $old_login ]['author_id'] ) : false;
 
-			if ( ! empty( $_POST['user_map'][ $i ] ) ) {
-				$user = get_userdata( intval( $_POST['user_map'][ $i ] ) );
+			if ( ! empty( $user_map[ $i ] ) ) {
+				$user = get_userdata( $user_map[ $i ] );
 				if ( isset( $user->ID ) ) {
 					if ( $old_id ) {
 						$this->processed_authors[ $old_id ] = $user->ID;
@@ -450,15 +464,15 @@ class Ikreate_Demo_Import extends WP_Importer {
 					$this->author_mapping[ $santized_old_login ] = $user->ID;
 				}
 			} elseif ( $create_users ) {
-				if ( ! empty( $_POST['user_new'][ $i ] ) ) {
-					$user_new = sanitize_user( wp_unslash( $_POST['user_new'][ $i ] ), true );
-					$user_id  = wp_create_user( $user_new, wp_generate_password() );
+				if ( ! empty( $user_new[ $i ] ) ) {
+					$new_login = sanitize_user( $user_new[ $i ], true );
+					$user_id   = wp_create_user( $new_login, wp_generate_password() );
 				} elseif ( '1.0' != $this->version ) {
 					$user_data = array(
 						'user_login'   => $old_login,
 						'user_pass'    => wp_generate_password(),
 						'user_email'   => isset( $this->authors[ $old_login ]['author_email'] ) ? $this->authors[ $old_login ]['author_email'] : '',
-						'display_name' => $this->authors[ $old_login ]['author_display_name'],
+						'display_name' => $author_display_name,
 						'first_name'   => isset( $this->authors[ $old_login ]['author_first_name'] ) ? $this->authors[ $old_login ]['author_first_name'] : '',
 						'last_name'    => isset( $this->authors[ $old_login ]['author_last_name'] ) ? $this->authors[ $old_login ]['author_last_name'] : '',
 					);
@@ -474,9 +488,9 @@ class Ikreate_Demo_Import extends WP_Importer {
 					printf(
 						/* translators: %s: author display name */
 						esc_html__( 'Failed to create new user for %s. Their posts will be attributed to the current user.', 'ikreate-demo-importer' ),
-						esc_html( $this->authors[ $old_login ]['author_display_name'] )
+						esc_html( $author_display_name )
 					);
-					if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+					if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 						echo ' ' . esc_html( $user_id->get_error_message() );
 					}
 					echo '<br />';
@@ -539,7 +553,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 					esc_html__( 'Failed to import category %s', 'ikreate-demo-importer' ),
 					esc_html( $cat['category_nicename'] )
 				);
-				if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+				if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 					echo ': ' . esc_html( $id->get_error_message() );
 				}
 				echo '<br />';
@@ -594,7 +608,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 					esc_html__( 'Failed to import post tag %s', 'ikreate-demo-importer' ),
 					esc_html( $tag['tag_name'] )
 				);
-				if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+				if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 					echo ': ' . esc_html( $id->get_error_message() );
 				}
 				echo '<br />';
@@ -660,7 +674,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 					esc_html( $term['term_taxonomy'] ),
 					esc_html( $term['term_name'] )
 				);
-				if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+				if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 					echo ': ' . esc_html( $id->get_error_message() );
 				}
 				echo '<br />';
@@ -897,7 +911,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 						esc_html( $post_type_object->labels->singular_name ),
 						esc_html( $post['post_title'] )
 					);
-					if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+					if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 						echo ': ' . esc_html( $post_id->get_error_message() );
 					}
 					echo '<br />';
@@ -938,7 +952,7 @@ class Ikreate_Demo_Import extends WP_Importer {
 								esc_html( $taxonomy ),
 								esc_html( $term['name'] )
 							);
-							if ( defined( 'IMPORT_DEBUG' ) && IMPORT_DEBUG ) {
+							if ( defined( 'IKDI_IMPORT_DEBUG' ) && IKDI_IMPORT_DEBUG ) {
 								echo ': ' . esc_html( $t->get_error_message() );
 							}
 							echo '<br />';
