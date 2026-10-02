@@ -39,6 +39,11 @@
 	box-sizing: border-box;
 }
 
+.ikdi .button .dashicons {
+	width: 28px;
+	height: 28px;
+}
+
 .ikdi [hidden] {
 	display: none !important;
 }
